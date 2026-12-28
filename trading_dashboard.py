@@ -771,10 +771,10 @@ function updateIndicatorTableAndHeaders(vals) {{
     const elCross = document.getElementById('tblCross');
     if (diP >= diM) {{
         elCross.textContent = 'Bullish Cross: DI+ ↑ above DI-';
-        elCross.style.color = '#4caf50';
+        elCross.style.color = '#ffffff';
     }} else {{
         elCross.textContent = 'Bearish Cross: DI- ↑ above DI+';
-        elCross.style.color = '#f23645';
+        elCross.style.color = '#ffffff';
     }}
     const elAdx = document.getElementById('tblAdx');
     elAdx.textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
