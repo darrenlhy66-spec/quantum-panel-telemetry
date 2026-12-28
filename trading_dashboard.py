@@ -22,19 +22,22 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Set SB_URL to your project URL (e.g. https://<project-ref>.supabase.co) in Streamlit secrets
-SB_URL = "https://" + "koxflndxaetxpnijsoxt" + ".supabase.co"
+SB_URL = "https://koxflndxaetxpnijsoxt.supabase.co"
 SB_ANON = "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ"
 
-html_head = """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<script src="https://tailwindcss.com"></script>
-<script src="https://jsdelivr.net"></script>
-<link href="https://googleapis.com" rel="stylesheet">
-<style>
+TW_SRC = "https://cdn.tailwindcss.com"
+CJ_SRC = "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+GF_SRC = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
+TV_SRC = "https://s3.tradingview.com/tv.js"
+
+html_head = (
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
+    '<meta charset="UTF-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n'
+    f'<script src="{TW_SRC}"></script>\n'
+    f'<script src="{CJ_SRC}"></script>\n'
+    f'<link href="{GF_SRC}" rel="stylesheet">\n'
+    """<style>
     :root { --bg-dark: #050811; --panel-bg: rgba(11, 17, 32, 0.92); --border-glow: rgba(0, 240, 255, 0.24); --cyan: #00f0ff; }
     * { box-sizing: border-box; }
     body {
@@ -60,6 +63,7 @@ html_head = """<!DOCTYPE html>
 </style>
 </head>
 """
+)
 
 html_body = """
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
@@ -221,6 +225,7 @@ html_body = """
 """
 
 html_scripts = (
+    f'<script type="text/javascript" src="{TV_SRC}"></script>\n'
     "<script>\n"
     f"const SB_URL = {SB_URL!r};\n"
     f"const SB_ANON = {SB_ANON!r};\n"
@@ -338,14 +343,13 @@ function renderFromTvWebhook(row) {
     mtsChart.data.labels = slice.map(p => p.t); mtsChart.data.datasets[0].data = slice.map(p => Number(p.di_plus)); mtsChart.data.datasets[1].data = slice.map(p => Number(p.di_minus)); mtsChart.data.datasets[2].data = slice.map(p => Number(p.adx)); mtsChart.update('none');
 }
 async function pollTradingViewWebhook() {
-    if (!SB_URL || !SB_ANON) return;
     try {
         const res = await fetch(`${SB_URL}/rest/v1/tv_indicators?id=eq.1&select=*`, { headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON } });
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
             const row = rows[0], ageSec = (Date.now() - new Date(row.updated_at).getTime()) / 1000, tvTfNorm = String(row.timeframe || '1').toLowerCase();
             const expected = { '1m': '1', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '4h': '240', '1d': 'd' }[currentTf] || '1';
-            if (ageSec < 180 && (tvTfNorm === expected || tvTfNorm === currentTf)) {
+            if (ageSec < 300 && (tvTfNorm === expected || tvTfNorm === currentTf)) {
                 tvSyncedActive = true;
                 const badge = document.getElementById('wsStatusBadge');
                 badge.textContent = `TV 1:1 LIVE (${currentTf.toUpperCase()})`;
