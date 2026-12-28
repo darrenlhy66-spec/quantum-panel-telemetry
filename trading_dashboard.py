@@ -85,7 +85,7 @@ dashboard_html = """<!DOCTYPE html>
         );
     }
     .drag-divider {
-        height: 10px;
+        height: 12px;
         background: #0f172a;
         border-left: 1px solid #1e293b;
         border-right: 1px solid #1e293b;
@@ -97,12 +97,12 @@ dashboard_html = """<!DOCTYPE html>
         user-select: none;
         touch-action: none;
     }
-    .drag-divider:hover, .drag-divider.active-drag { background: rgba(0, 240, 255, 0.30); }
+    .drag-divider:hover, .drag-divider.active-drag { background: rgba(0, 240, 255, 0.35); }
     .drag-divider::after {
         content: '•••';
-        font-size: 9px;
+        font-size: 10px;
         line-height: 1;
-        letter-spacing: 3px;
+        letter-spacing: 4px;
         color: #00f0ff;
     }
     body.is-dragging * { cursor: ns-resize !important; }
@@ -124,7 +124,7 @@ dashboard_html = """<!DOCTYPE html>
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: REAL-TIME GOLD WEBSOCKET + CHOP(12) + MTS-ALL • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: UNIFIED SYNC TF + REAL-TIME GOLD STREAM + CHOP(12) + MTS-ALL • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -182,12 +182,14 @@ dashboard_html = """<!DOCTYPE html>
                 <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
                     <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">● CONNECTING STREAM...</span>
+                    <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">CHOP <strong id="p1ChopPill">--.--</strong></span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-400 mr-1">SYNC TF:</span>
                     <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
                     <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
+                    <button id="tfBtn30m" onclick="changeTimeframe('30m', '30')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">30m</button>
                     <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
@@ -428,26 +430,19 @@ dashboard_html = """<!DOCTYPE html>
 
 <script>
 function renderTradingView(tvInterval) {
-    document.getElementById('tv_clean_chart').innerHTML = '';
-    new TradingView.widget({
-        "autosize": true,
-        "symbol": "PEPPERSTONE:XAUUSD",
-        "interval": tvInterval,
-        "timezone": "Asia/Kuala_Lumpur",
-        "theme": "dark",
-        "style": "1",
-        "locale": "en",
-        "backgroundColor": "#0d1117",
-        "gridColor": "rgba(255, 255, 255, 0.04)",
-        "hide_top_toolbar": true,
-        "hide_side_toolbar": false,
-        "hide_legend": false,
-        "allow_symbol_change": false,
-        "save_image": true,
-        "withdateranges": true,
-        "container_id": "tv_clean_chart"
-    });
-}
+    const el = document.getElementById('tv_clean_chart');
+    if (!el) return;
+    el.innerHTML = '';
+    if (typeof TradingView !== 'undefined' && TradingView.widget) {
+        new TradingView.widget({
+            autosize: true, symbol: 'PEPPERSTONE:XAUUSD', interval: tvInterval,
+            timezone: 'Asia/Kuala_Lumpur', theme: 'dark', style: '1', locale: 'en',
+            backgroundColor: '#0d1117', gridColor: 'rgba(255, 255, 255, 0.04)',
+            hide_top_toolbar: true, hide_side_toolbar: false, hide_legend: false,
+            allow_symbol_change: false, save_image: true, withdateranges: true,
+            container_id: 'tv_clean_chart'
+        });
+    }
 }
 renderTradingView('60');
 
@@ -461,7 +456,7 @@ function setPanePreset(mode) {
     const chop = document.getElementById('chopPaneBox');
     const mts = document.getElementById('mtsPaneBox');
     if (mode === 'candles') { tv.style.height = '490px'; chop.style.height = '50px'; mts.style.height = '50px'; }
-    else if (mode === 'indicators') { tv.style.height = '230px'; chop.style.height = '165px'; mts.style.height = '195px'; }
+    else if (mode === 'indicators') { tv.style.height = '220px'; chop.style.height = '170px'; mts.style.height = '210px'; }
     else { tv.style.height = '300px'; chop.style.height = '85px'; mts.style.height = '95px'; }
     chopChart.resize();
     mtsChart.resize();
@@ -623,6 +618,7 @@ function runPineMathOnBars(bars) {
     const c12Now = chop12[n - 1], c14Now = chop14[n - 1];
 
     document.getElementById('p1ChopVal').textContent = c12Now.toFixed(2);
+    document.getElementById('p1ChopPill').textContent = c12Now.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12Now >= 61.8 ? '(Choppy)' : (c12Now <= 38.2 ? '(Trending)' : '(Transition)');
     document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${c14Now.toFixed(2)}`;
     document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
@@ -683,7 +679,7 @@ async function connectLiveGoldStream(tf) {
 }
 
 function changeTimeframe(streamTf, tvTf) {
-    ['1m', '5m', '15m', '1h', '4h', '1d'].forEach(id => {
+    ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {
         const btn = document.getElementById('tfBtn' + id);
         if (btn) {
             btn.className = id === streamTf
