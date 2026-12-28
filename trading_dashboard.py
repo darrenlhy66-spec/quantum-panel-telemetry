@@ -180,7 +180,15 @@ dashboard_html = """<!DOCTYPE html>
                     style="width:100%; height:100%; border:none;"
                     allowtransparency="true">
                 </iframe>
-            </div>
+            </div class="w-full h-72 rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
+    <iframe
+        src="https://tradingview.com"
+        style="width:100%; height:100%; border:none;"
+        allowtransparency="true"
+        scrolling="no">
+    </iframe>
+</div>
+
         </section>
 
         <!-- PANEL 2: ACCOUNT MATH OVERVIEW -->
