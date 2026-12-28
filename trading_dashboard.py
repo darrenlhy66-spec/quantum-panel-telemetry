@@ -22,7 +22,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-dashboard_html = """<!DOCTYPE html>
+# Set SB_URL to your project URL (e.g. https://<project-ref>.supabase.co) in Streamlit secrets
+SB_URL = st.secrets.get("SUPABASE_URL", "").rstrip("/")
+SB_ANON = st.secrets.get("SUPABASE_KEY", "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ")
+
+html_head = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -32,7 +36,7 @@ dashboard_html = """<!DOCTYPE html>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-    :root { --bg-dark: #050811; --panel-bg: rgba(11, 17, 32, 0.90); --border-glow: rgba(0, 240, 255, 0.24); --cyan: #00f0ff; }
+    :root { --bg-dark: #050811; --panel-bg: rgba(11, 17, 32, 0.92); --border-glow: rgba(0, 240, 255, 0.24); --cyan: #00f0ff; }
     * { box-sizing: border-box; }
     body {
         margin: 0; background-color: var(--bg-dark);
@@ -49,21 +53,21 @@ dashboard_html = """<!DOCTYPE html>
     .drag-divider { height: 11px; background: #0f172a; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b; cursor: ns-resize; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; }
     .drag-divider:hover, .drag-divider.active-drag { background: rgba(0, 240, 255, 0.35); }
     .drag-divider::after { content: '•••'; font-size: 10px; letter-spacing: 4px; color: #00f0ff; }
-    .y-axis-grip { position: absolute; top: 18px; right: 0; bottom: 14px; width: 42px; cursor: ns-resize; z-index: 15; touch-action: none; }
-    .y-axis-grip:hover { background: rgba(0, 240, 255, 0.08); border-left: 1px dashed rgba(0, 240, 255, 0.4); }
+    .y-axis-grip { position: absolute; top: 18px; right: 0; bottom: 14px; width: 44px; cursor: ns-resize; z-index: 15; touch-action: none; }
+    .y-axis-grip:hover { background: rgba(0, 240, 255, 0.08); border-left: 1px dashed rgba(0, 240, 255, 0.45); }
     body.is-dragging iframe { pointer-events: none !important; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
 </style>
 </head>
-<body class="flex flex-col min-h-screen w-full p-3 gap-3">
+"""
 
+html_body = """
+<body class="flex flex-col min-h-screen w-full p-3 gap-3">
     <header class="glass-panel px-4 py-2.5 flex flex-col gap-2 shrink-0">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center shrink-0">
-                    <span class="text-cyan-400 font-orbitron font-bold text-xs">Q//T</span>
-                </div>
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center shrink-0"><span class="text-cyan-400 font-orbitron font-bold text-xs">Q//T</span></div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
@@ -106,10 +110,7 @@ dashboard_html = """<!DOCTYPE html>
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <section class="glass-panel p-3.5 md:col-span-8 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">SYNCING TV WEBHOOK...</span>
-                </div>
+                <div class="flex items-center gap-2"><span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span><span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">SYNCING TV WEBHOOK...</span></div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <button id="tfBtn1m" onclick="changeTimeframe('1m','1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m','5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">5m</button>
@@ -118,14 +119,12 @@ dashboard_html = """<!DOCTYPE html>
                     <button id="tfBtn1h" onclick="changeTimeframe('1h','60')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h','240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d','1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1D</button>
-                    <span class="px-1 text-slate-600">|</span>
-                    <span class="text-slate-400">BARS:</span>
-                    <input id="barZoomSlider" type="range" min="30" max="240" value="95" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400">
+                    <span class="px-1 text-slate-600">|</span><span class="text-slate-400">BARS:</span>
+                    <input id="barZoomSlider" type="range" min="20" max="240" value="95" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400">
                     <span id="barZoomVal" class="text-cyan-300">95</span>
                     <button onclick="resetAllScales()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">AUTO</button>
                 </div>
             </div>
-
             <div id="tvPaneBox" style="height: 370px;" class="rounded border border-slate-800 overflow-hidden bg-slate-950"><div id="tv_clean_chart" class="w-full h-full"></div></div>
             <div id="splitBar1" onmousedown="startSplitDrag(event,'tvPaneBox','chopPaneBox','splitBar1')" ontouchstart="startSplitDrag(event,'tvPaneBox','chopPaneBox','splitBar1')" class="drag-divider"></div>
             <div id="chopPaneBox" style="height: 105px;" class="relative rounded border border-slate-800 bg-slate-950/90 p-1.5" onwheel="handleWheelZoom(event)">
@@ -143,7 +142,6 @@ dashboard_html = """<!DOCTYPE html>
                 </div>
                 <div class="h-[calc(100%-18px)] relative"><canvas id="mtsAllCanvas"></canvas><div class="y-axis-grip" onmousedown="startYAxisDrag(event,'mts')" ontouchstart="startYAxisDrag(event,'mts')"></div></div>
             </div>
-
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[9px] font-mono-tech bg-slate-950/70 border border-slate-800/80 rounded p-2">
                 <div><div id="tblCross" class="text-emerald-300">Bullish Cross: DI+ above DI-</div><div id="tblVol">Vol: Normal</div><div id="tblAdx">ADX --.- | Weak</div><div id="tblDi">DI+ --.- | DI- --.-</div><div id="tblSlope">Slope --.---</div></div>
                 <div><div id="tblAtr">ATR 14: --.--</div><div id="tblRatio">Ratio: --.--x</div><div id="tblMult">Mult: --.--</div><div class="text-slate-500">q=5 | ER=10</div></div>
@@ -151,7 +149,6 @@ dashboard_html = """<!DOCTYPE html>
                 <div><div id="tblHurstVal">H --.--</div><div id="tblHurstState">Hurst: Mean-Rev</div><div id="tblChopVal">CHOP --.--</div><div id="tblChopState">CHOP: Transition</div></div>
             </div>
         </section>
-
         <section class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between"><span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</span><span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span></div>
             <table class="w-full text-[10px] font-mono-tech border-collapse">
@@ -187,7 +184,6 @@ dashboard_html = """<!DOCTYPE html>
             <div class="h-32 rounded border border-slate-800 bg-slate-950/80 p-1.5"><canvas id="mt5ExecChart"></canvas></div>
             <div class="flex justify-between text-[9px] font-mono-tech text-slate-400"><span>SYMBOL: XAUUSD.M1 • $8.88/lot</span><span>GATE: <strong id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</strong></span></div>
         </section>
-
         <section class="glass-panel p-3.5 md:col-span-7 flex flex-col gap-2 font-mono-tech text-[10px]">
             <div class="flex items-center justify-between"><span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 4 // RISK TELEMETRY</span><span>BAL: <strong id="p4Bal" class="text-cyan-300">$101,044.20</strong></span></div>
             <div class="grid grid-cols-3 gap-2">
@@ -208,41 +204,28 @@ dashboard_html = """<!DOCTYPE html>
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <section class="glass-panel p-3.5 md:col-span-7 flex flex-col gap-2">
             <div class="flex items-center justify-between"><span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 5 // AUTOLOGGED PNL LEDGER</span><span id="p5CountBadge" class="text-[10px] font-mono-tech text-cyan-300">1 / 3 TRADES</span></div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-[9px] font-mono-tech border-collapse">
-                    <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left py-1">#</th><th class="text-left">Date</th><th class="text-right">Gross</th><th class="text-right">Fees</th><th class="text-right">Net</th><th class="text-right">Balance</th><th class="text-right">Peak</th><th class="text-right">Daily</th><th class="text-right">Risk</th><th class="text-left pl-2">Alert</th></tr></thead>
-                    <tbody id="pnlLedgerBody" class="divide-y divide-slate-800/60"></tbody>
-                </table>
-            </div>
+            <div class="overflow-x-auto"><table class="w-full text-[9px] font-mono-tech border-collapse"><thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left py-1">#</th><th class="text-left">Date</th><th class="text-right">Gross</th><th class="text-right">Fees</th><th class="text-right">Net</th><th class="text-right">Balance</th><th class="text-right">Peak</th><th class="text-right">Daily</th><th class="text-right">Risk</th><th class="text-left pl-2">Alert</th></tr></thead><tbody id="pnlLedgerBody" class="divide-y divide-slate-800/60"></tbody></table></div>
         </section>
         <section class="glass-panel p-3.5 md:col-span-5 relative overflow-hidden flex flex-col gap-2 font-mono-tech text-[10px]">
             <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex items-center justify-center text-xs font-orbitron font-bold text-rose-200">DEFENSE MATRIX LOCKED</div>
-            <div class="flex items-center justify-between">
-                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 6 // PROFIT DEFENSE</span>
-                <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300">
-                    <option value="1">1 pt</option><option value="2">2 pt</option><option value="3" selected>3 pt</option>
-                    <option value="4">4 pt</option><option value="5">5 pt</option><option value="6">6 pt</option>
-                    <option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option>
-                </select>
-            </div>
+            <div class="flex items-center justify-between"><span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 6 // PROFIT DEFENSE</span><select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300"><option value="1">1 pt</option><option value="2">2 pt</option><option value="3" selected>3 pt</option><option value="4">4 pt</option><option value="5">5 pt</option><option value="6">6 pt</option><option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option></select></div>
             <div class="flex justify-between text-[9px] text-slate-400"><span id="defHeader">3 POINT STOP // BULLETS LEFT: 3</span><span>DIST: <strong id="defDistLabel">3 pts</strong></span></div>
             <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B1 (25%)</div><div id="b1Dollar" class="text-cyan-300">$130.53</div><div id="b1Lots" class="text-[8px]">0.42 lots</div></div>
                 <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B2 (25%)</div><div id="b2Dollar" class="text-cyan-300">$130.53</div><div id="b2Lots" class="text-[8px]">0.42 lots</div></div>
                 <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B3 (50%)</div><div id="b3Dollar" class="text-purple-300">$261.05</div><div id="b3Lots" class="text-[8px]">0.84 lots</div></div>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-[9px] bg-slate-950/70 border border-slate-800 rounded p-1.5">
-                <div>Gross: <strong id="defGrossGain">$1,044.20</strong></div><div>Floor: <strong id="defRetFloor">$522.10</strong></div><div>Buffer: <strong id="defAvailBuf">$522.10</strong></div>
-            </div>
+            <div class="grid grid-cols-3 gap-2 text-[9px] bg-slate-950/70 border border-slate-800 rounded p-1.5"><div>Gross: <strong id="defGrossGain">$1,044.20</strong></div><div>Floor: <strong id="defRetFloor">$522.10</strong></div><div>Buffer: <strong id="defAvailBuf">$522.10</strong></div></div>
             <div id="miniStopGrid" class="grid grid-cols-5 gap-1 text-[8px]"></div>
         </section>
     </div>
+"""
 
-<script>
-const SB_DOMAIN = ['koxflndxaetxpnijsoxt', 'supabase', 'co'].join('.');
-const SB_URL = 'https://' + SB_DOMAIN;
-const SB_ANON = 'sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ';
-
+html_scripts = (
+    "<script>\n"
+    f"const SB_URL = {SB_URL!r};\n"
+    f"const SB_ANON = {SB_ANON!r};\n"
+    """
 function renderTradingView(tvInterval) {
     const el = document.getElementById('tv_clean_chart');
     el.innerHTML = '';
@@ -278,7 +261,7 @@ function startSingleDrag(e, boxId, barId) {
 
 let barWindowCount = 95, chopYRange = null, mtsYRange = null, lastTvPayload = null;
 function setBarZoom(val) { barWindowCount = parseInt(val, 10); document.getElementById('barZoomVal').textContent = barWindowCount; if (lastTvPayload) renderFromTvWebhook(lastTvPayload); else if (liveBars.length >= 60) runPineMathOnBars(liveBars); }
-function handleWheelZoom(e) { e.preventDefault(); const next = Math.max(30, Math.min(240, barWindowCount + (e.deltaY > 0 ? 12 : -12))); document.getElementById('barZoomSlider').value = next; setBarZoom(next); }
+function handleWheelZoom(e) { e.preventDefault(); const next = Math.max(20, Math.min(240, barWindowCount + (e.deltaY > 0 ? 12 : -12))); document.getElementById('barZoomSlider').value = next; setBarZoom(next); }
 function startYAxisDrag(e, which) {
     e.preventDefault(); document.body.classList.add('is-dragging');
     const chart = which === 'chop' ? chopChart : mtsChart;
@@ -356,6 +339,7 @@ function renderFromTvWebhook(row) {
     mtsChart.data.labels = slice.map(p => p.t); mtsChart.data.datasets[0].data = slice.map(p => Number(p.di_plus)); mtsChart.data.datasets[1].data = slice.map(p => Number(p.di_minus)); mtsChart.data.datasets[2].data = slice.map(p => Number(p.adx)); mtsChart.update('none');
 }
 async function pollTradingViewWebhook() {
+    if (!SB_URL || !SB_ANON) return;
     try {
         const res = await fetch(`${SB_URL}/rest/v1/tv_indicators?id=eq.1&select=*`, { headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON } });
         const rows = await res.json();
@@ -486,9 +470,8 @@ function resolveMt5Trade() {
 }
 function resetState() { state = JSON.parse(JSON.stringify(INITIAL_STATE)); recalculateAll(); }
 recalculateAll();
-</script>
-</body>
-</html>
+</script></body></html>
 """
+)
 
-components.html(dashboard_html, height=1480, scrolling=True)
+components.html(html_head + html_body + html_scripts, height=1480, scrolling=True)
