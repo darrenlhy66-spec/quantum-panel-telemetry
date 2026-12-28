@@ -685,7 +685,6 @@ async function connectLiveGoldStream(tf) {
         setTimeout(() => connectLiveGoldStream(tf), 3000);
     }
 }
-
 function changeTimeframe(streamTf, tvTf) {
     ['1m', '5m', '15m', '1h', '4h', '1d'].forEach(id => {
         const btn = document.getElementById('tfBtn' + id);
