@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="QUANTUM // Trading & Risk Telemetry Hub",
+    page_title="QUANTUM // XAUUSD 6-Panel Telemetry Hub",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -28,7 +28,7 @@ dashboard_html = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
     :root {
@@ -40,7 +40,7 @@ dashboard_html = """<!DOCTYPE html>
         --pink: #ff2a6d;
         --emerald: #10b981;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
         margin: 0;
         background-color: var(--bg-dark);
@@ -116,7 +116,7 @@ dashboard_html = """<!DOCTYPE html>
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM RISK // XAUUSD TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">GOLD SPOT / U.S. DOLLAR • 1H REGIME • PEPPERSTONE • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">GOLD SPOT / U.S. DOLLAR • 1H REGIME + M1 EXECUTION • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -145,24 +145,36 @@ dashboard_html = """<!DOCTYPE html>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
             <nav class="flex flex-wrap items-center gap-1 text-[11px] font-mono-tech text-slate-400">
-                <button onclick="focusSection('all', this)" class="top-tab active px-2.5 py-1 rounded-t">ALL PANELS</button>
-                <button onclick="focusSection('topRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-cyan-400">01-03</span> REGIME &amp; SIZING</button>
-                <button onclick="focusSection('bottomRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-purple-400">04-05</span> DEFENSE &amp; LEDGER</button>
+                <button type="button" onclick="focusSection('all', this)" class="top-tab active px-2.5 py-1 rounded-t">ALL 6 PANELS</button>
+                <button type="button" onclick="focusSection('topRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-cyan-400">01-03</span> CHARTS &amp; EQUITY</button>
+                <button type="button" onclick="focusSection('bottomRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-purple-400">04-06</span> SIZING, PNL &amp; DEFENSE</button>
             </nav>
 
             <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1 font-mono-tech text-[10px]">
                 <span class="text-slate-500 font-bold">SIM:</span>
-                <select id="simStopPts" class="bg-slate-900 border border-cyan-500/30 rounded px-1.5 py-0.5 text-cyan-300 focus:outline-none">
-                    <option value="1">1.0 pt</option><option value="2">2.0 pts</option><option value="3" selected>3.0 pts</option>
-                    <option value="4">4.0 pts</option><option value="5">5.0 pts</option><option value="6">6.0 pts</option>
-                    <option value="8">8.0 pts</option><option value="10">10.0 pts</option>
+                <select id="simStopPts" onchange="syncStopSelection()" class="bg-slate-900 border border-cyan-500/30 rounded px-1.5 py-0.5 text-cyan-300 focus:outline-none">
+                    <option value="1">1.0 pt</option>
+                    <option value="2">2.0 pts</option>
+                    <option value="3" selected>3.0 pts</option>
+                    <option value="4">4.0 pts</option>
+                    <option value="5">5.0 pts</option>
+                    <option value="6">6.0 pts</option>
+                    <option value="8">8.0 pts</option>
+                    <option value="10">10.0 pts</option>
                 </select>
                 <select id="simOutcomeR" class="bg-slate-900 border border-purple-500/30 rounded px-1.5 py-0.5 text-purple-300 focus:outline-none">
-                    <option value="2.0">+2.0R</option><option value="1.5">+1.5R</option><option value="1.0" selected>+1.0R</option>
-                    <option value="0">0.0R (BE)</option><option value="-1.0">-1.0R</option>
+                    <option value="2.0">+2.0R</option>
+                    <option value="1.5">+1.5R</option>
+                    <option value="1.0" selected>+1.0R</option>
+                    <option value="0">0.0R (BE)</option>
+                    <option value="-1.0">-1.0R</option>
                 </select>
-                <button onclick="logSimulatedTrade()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">+ LOG TRADE</button>
-                <button onclick="resetSession()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 transition">RESET</button>
+                <button type="button" onclick="logSimulatedTrade()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">
+                    + LOG TRADE
+                </button>
+                <button type="button" onclick="resetSession()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 transition">
+                    RESET
+                </button>
             </div>
 
             <div class="hidden xl:flex items-center gap-2 font-mono-tech text-[9px]">
@@ -173,172 +185,225 @@ dashboard_html = """<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- TOP HORIZONTAL ROW: PANELS 01, 02, 03 -->
+    <!-- TOP ROW: PANEL 01 (1H REGIME), PANEL 02 (M1 EXECUTION), PANEL 03 (EQUITY & HWM) -->
     <div id="topRow" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-        <!-- 01 -->
-        <section class="glass-panel md:col-span-4 p-3 flex flex-col gap-2">
+
+        <!-- PANEL 01: 1H REGIME TELEMETRY -->
+        <section id="panel1" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron text-xs font-bold text-cyan-300">01 // XAUUSD 1H REGIME</span>
+                    <span class="font-mono-tech text-[10px] text-emerald-400">3,636.38 (+0.00%)</span>
+                </div>
+                <div class="h-36 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-1.5 mb-2.5">
+                    <canvas id="xauChart1H"></canvas>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[10px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CHOP (12,1)</span><span class="text-cyan-300">48.27</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CHOP STATE</span><span class="text-amber-300">Transition</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">HURST</span><span class="text-slate-200">Random Walk</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">VOL / VR</span><span class="text-slate-200">Normal / Mean-Rev</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CROSS</span><span class="text-emerald-400">Bullish (DI+ &gt; DI-)</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">ADX (14)</span><span class="text-cyan-300">30.69 | Strong</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">ATR 14 / TR</span><span class="text-slate-200">7.26 / +38.2</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">DI+ / DI-</span><span class="text-slate-200">35.8 / 25.6</span></div>
+                <div class="col-span-2 bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">MTS-ALL</span><span class="text-purple-300">30.69 • 25.82 • 52.61</span></div>
+            </div>
+        </section>
+
+        <!-- PANEL 02: M1 EXECUTION -->
+        <section id="panel2" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron text-xs font-bold text-purple-300">02 // XAUUSD M1 EXECUTION</span>
+                    <span class="font-mono-tech text-[10px] text-cyan-300">BAR TIMER: <span id="m1Timer">00:06</span></span>
+                </div>
+                <div class="h-32 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-1.5 mb-2.5">
+                    <canvas id="xauChartM1"></canvas>
+                </div>
+                <div class="grid grid-cols-3 gap-2 font-mono-tech text-center">
+                    <button type="button" onclick="executeQuickOrder('sell')" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 rounded-lg py-2 transition">
+                        <div class="text-[9px] text-rose-300">SELL (BID)</div>
+                        <div id="m1Bid" class="text-sm font-bold text-rose-400">3591.34</div>
+                    </button>
+                    <div class="bg-slate-950/80 border border-cyan-500/30 rounded-lg py-2 flex flex-col justify-center">
+                        <div class="text-[9px] text-slate-400">ACTIVE LOTS</div>
+                        <div id="m1ActiveLots" class="text-sm font-bold text-cyan-300">0.85</div>
+                    </div>
+                    <button type="button" onclick="executeQuickOrder('buy')" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-lg py-2 transition">
+                        <div class="text-[9px] text-emerald-300">BUY (ASK)</div>
+                        <div id="m1Ask" class="text-sm font-bold text-emerald-400">3591.64</div>
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[10px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">SPREAD</span>0.30 pts</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">SESSION</span>28 Dec 07:42</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">MODE</span><span id="m1ModeTag" class="text-emerald-300">DEFENSE B1</span></div>
+            </div>
+        </section>
+
+        <!-- PANEL 03: EQUITY & HWM PROTECTION -->
+        <section id="panel3" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <div class="font-orbitron text-[11px] font-bold text-cyan-300">01 // XAUUSD REGIME TELEMETRY</div>
-                <div class="font-mono-tech text-xs font-bold text-white">3,636.38 <span class="text-emerald-400 text-[10px]">(+0.00%)</span></div>
-            </div>
-            <div class="h-36 bg-slate-950/70 rounded-lg border border-slate-800/80 p-1.5">
-                <canvas id="xauChart"></canvas>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[10px] bg-slate-950/70 rounded-lg border border-slate-800/80 p-2">
-                <div>CHOP (12,1): <span class="text-cyan-300">48.27</span></div>
-                <div class="text-slate-400">Transition • Random Walk</div>
-                <div>Cross: <span class="text-emerald-400">DI+ &gt; DI-</span></div>
-                <div class="text-slate-400">Vol/VR: Normal / MR</div>
-                <div>ADX 14: <span class="text-white">30.69 (Strong)</span></div>
-                <div>ATR/TR: <span class="text-white">7.26 / +38.2</span></div>
-                <div>DI+/DI-: <span class="text-white">35.8 / 25.6</span></div>
-                <div class="text-purple-300">MTS: 30.7•25.8•52.6</div>
-            </div>
-        </section>
-
-        <!-- 02 -->
-        <section class="glass-panel md:col-span-4 p-3 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-                <div class="font-orbitron text-[11px] font-bold text-purple-300">02 // SIZING &amp; DAILY LIMITS</div>
-                <div class="font-mono-tech text-[10px] text-slate-300">BAL: <span id="p2Balance" class="text-white font-bold">$102,050.00</span></div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px]">
-                <div id="table025" class="bg-slate-950/70 rounded-lg border border-slate-800 p-2 transition">
-                    <div class="text-amber-300 font-bold mb-1">0.25% RISK ($250)</div>
-                    <table class="w-full">
-                        <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left">Dist</th><th class="text-right">Lots</th></tr></thead>
-                        <tbody class="divide-y divide-slate-900">
-                            <tr><td>1.0</td><td class="text-right">2.50</td></tr><tr><td>1.5</td><td class="text-right">1.67</td></tr>
-                            <tr><td>2.0</td><td class="text-right">1.25</td></tr><tr><td>2.5</td><td class="text-right">1.00</td></tr>
-                            <tr><td>3.0</td><td class="text-right">0.83</td></tr><tr><td>4.0</td><td class="text-right">0.63</td></tr>
-                            <tr><td>5.0</td><td class="text-right">0.50</td></tr><tr><td>6.0</td><td class="text-right">0.42</td></tr>
-                            <tr><td>8.0</td><td class="text-right">0.31</td></tr><tr><td>10.0</td><td class="text-right">0.25</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div id="table050" class="bg-slate-950/70 rounded-lg border border-cyan-500/40 p-2 transition">
-                    <div class="text-cyan-300 font-bold mb-1">0.50% RISK ($500)</div>
-                    <table class="w-full">
-                        <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left">Dist</th><th class="text-right">Lots</th></tr></thead>
-                        <tbody class="divide-y divide-slate-900">
-                            <tr><td>1.0</td><td class="text-right">5.00</td></tr><tr><td>1.5</td><td class="text-right">3.33</td></tr>
-                            <tr><td>2.0</td><td class="text-right">2.50</td></tr><tr><td>2.5</td><td class="text-right">2.00</td></tr>
-                            <tr><td>3.0</td><td class="text-right">1.67</td></tr><tr><td>4.0</td><td class="text-right">1.25</td></tr>
-                            <tr><td>5.0</td><td class="text-right">1.00</td></tr><tr><td>6.0</td><td class="text-right">0.83</td></tr>
-                            <tr><td>8.0</td><td class="text-right">0.63</td></tr><tr><td>10.0</td><td class="text-right">0.50</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="grid grid-cols-5 gap-1 font-mono-tech text-[9px] bg-slate-950/80 border border-slate-800 rounded p-1.5">
-                <div><span class="text-slate-500 block">DD Limit</span><span class="text-rose-400">-$2,000</span></div>
-                <div><span class="text-slate-500 block">Risk ($)</span><span id="p2RiskDollar" class="text-white">$500.00</span></div>
-                <div><span class="text-slate-500 block">Next</span><span id="p2NextRisk" class="text-cyan-300">0.50%</span></div>
-                <div><span class="text-slate-500 block">Daily</span><span id="p2DailyPnl" class="text-emerald-400">$2,050</span></div>
-                <div><span class="text-slate-500 block">Streak</span><span id="p2Streak" class="text-white">1W / 0L</span></div>
-            </div>
-            <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded px-2 py-1.5 font-mono-tech text-[9px]">
-                <div>
-                    <span id="p2SysHeadline" class="font-bold text-emerald-300">PROFIT LOCK: Target Hit</span>
-                    <span id="p2SysSub" class="text-slate-300 ml-1">Defense Telemetry Active.</span>
-                </div>
-                <span id="p2TradesLeft" class="text-cyan-300 font-bold shrink-0">1 / 3 LEFT</span>
-            </div>
-        </section>
-
-        <!-- 03 -->
-        <section class="glass-panel md:col-span-4 p-3 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-                <div class="font-orbitron text-[11px] font-bold text-cyan-300">03 // EQUITY &amp; HWM PROTECTION</div>
-                <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS</span>
-            </div>
-            <table class="w-full text-[10px] font-mono-tech">
-                <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left py-1">METRIC</th><th class="text-right py-1">VALUE</th><th class="text-right py-1">RULE / STATE</th></tr></thead>
-                <tbody class="divide-y divide-slate-900">
-                    <tr><td class="py-1">BASELINE</td><td class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1 Anchor</td></tr>
-                    <tr><td class="py-1">CURRENT EQUITY</td><td id="p3CurEq" class="text-right text-white">$102,050.00</td><td class="text-right text-slate-400">Live Balance</td></tr>
-                    <tr><td class="py-1">PEAK EQUITY</td><td id="p3PeakEq" class="text-right text-cyan-300">$102,050.00</td><td class="text-right text-slate-400">High Watermark</td></tr>
-                    <tr><td class="py-1">BANKED PROFIT</td><td id="p3Banked" class="text-right text-emerald-400">$2,050.00</td><td class="text-right text-slate-400">Lifetime Gains</td></tr>
-                    <tr><td class="py-1">50% PROFIT FLOOR</td><td id="p3Floor" class="text-right text-amber-300">$1,025.00</td><td class="text-right text-slate-400">Rule 2.1 / 3.1</td></tr>
-                    <tr><td class="py-1">PROFIT ALLOWANCE</td><td id="p3Allowance" class="text-right text-cyan-300">$1,025.00</td><td class="text-right text-slate-400">Cash Above Floor</td></tr>
-                    <tr><td class="py-1">ACTIVE BRACKET CAP</td><td id="p3BracketCap" class="text-right text-white">$500.00</td><td class="text-right text-slate-400">Rule 3.2 Tier</td></tr>
-                    <tr><td class="py-1">LOW BUFFER TRIGGER</td><td id="p3LowTrigger" class="text-right text-rose-400">$255.13</td><td class="text-right text-slate-400">25% Buffer Floor</td></tr>
-                </tbody>
-            </table>
-        </section>
-    </div>
-
-    <!-- BOTTOM HORIZONTAL ROW: PANELS 04 & 05 -->
-    <div id="bottomRow" class="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-        <!-- 04 -->
-        <section class="glass-panel lg:col-span-5 p-3 flex flex-col gap-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div id="defTitle" class="font-orbitron text-[11px] font-bold text-purple-300">3 POINT STOP // PROFIT DEFENSE</div>
-                <div class="flex items-center gap-1.5 font-mono-tech text-[10px]">
-                    <span class="text-slate-500">PIP VAL: $100</span>
-                    <select id="defenseStopSelect" onchange="renderDefenseMatrix()" class="bg-slate-900 border border-purple-500/40 rounded px-1.5 py-0.5 text-purple-200">
-                        <option value="1">1 pt stop</option><option value="2">2 pt stop</option><option value="3" selected>3 pt stop</option>
-                        <option value="4">4 pt stop</option><option value="5">5 pt stop</option><option value="6">6 pt stop</option>
-                        <option value="7">7 pt stop</option><option value="8">8 pt stop</option><option value="9">9 pt stop</option><option value="10">10 pt stop</option>
-                    </select>
-                </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 1 (25% Buffer)</div>
-                    <div id="defB1Cash" class="text-white font-bold">$256.25</div>
-                    <div id="defB1Lot" class="text-cyan-300">0.85 lots</div>
-                </div>
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 2 (25% Buffer)</div>
-                    <div id="defB2Cash" class="text-white font-bold">$256.25</div>
-                    <div id="defB2Lot" class="text-cyan-300">0.85 lots</div>
-                </div>
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 3 (50% Buffer)</div>
-                    <div id="defB3Cash" class="text-white font-bold">$512.50</div>
-                    <div id="defB3Lot" class="text-purple-300">1.71 lots</div>
-                </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2">
-                <div><span class="text-slate-500 text-[9px] block">GROSS GAIN</span><span id="defGross" class="text-emerald-400">$2,050.00</span></div>
-                <div><span class="text-slate-500 text-[9px] block">50% FLOOR</span><span id="defFloor" class="text-amber-300">$1,025.00</span></div>
-                <div><span class="text-slate-500 text-[9px] block">AVAIL BUFFER</span><span id="defAvail" class="text-cyan-300">$1,025.00</span></div>
-            </div>
-            <div id="stopMiniGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
-        </section>
-
-        <!-- 05 -->
-        <section class="glass-panel lg:col-span-7 p-3 flex flex-col gap-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <div class="font-orbitron text-[11px] font-bold text-emerald-300">05 // AUTOLOGGED PNL LEDGER</div>
-                    <div class="text-[9px] font-mono-tech text-slate-400">Fees &amp; commissions included • Max 10 recent trades</div>
-                </div>
-                <span id="ledgerCapBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">SESSION: 2 / 3 TRADES</span>
+                <span class="font-orbitron text-xs font-bold text-emerald-300">03 // EQUITY &amp; HWM PROTECTION</span>
+                <span class="font-mono-tech text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-[10px] font-mono-tech">
+                <table class="w-full font-mono-tech text-[10px] border-collapse">
                     <thead>
                         <tr class="text-slate-500 border-b border-slate-800 text-left">
-                            <th class="py-1 pr-2">#</th><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Gross</th>
-                            <th class="py-1 pr-2">Fees</th><th class="py-1 pr-2">Net PnL</th><th class="py-1 pr-2">Balance</th>
-                            <th class="py-1 pr-2">Daily</th><th class="py-1 pr-2">Risk</th><th class="py-1">System Action / Alert</th>
+                            <th class="py-1 pr-2">METRIC</th>
+                            <th class="py-1 px-2 text-right">VALUE</th>
+                            <th class="py-1 pl-2 text-right">RULE / STATE</th>
                         </tr>
                     </thead>
-                    <tbody id="pnlTableBody" class="divide-y divide-slate-900"></tbody>
+                    <tbody class="divide-y divide-slate-800/70">
+                        <tr><td class="py-1.5 text-slate-400">BASELINE</td><td class="py-1.5 text-right text-slate-200">$100,000.00</td><td class="py-1.5 text-right text-slate-500">Rule 1.1 Anchor</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">CURRENT EQUITY</td><td id="p3CurEq" class="py-1.5 text-right text-cyan-300 font-bold">$102,050.00</td><td class="py-1.5 text-right text-slate-500">Live Balance</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">PEAK EQUITY</td><td id="p3PeakEq" class="py-1.5 text-right text-emerald-300">$102,050.00</td><td class="py-1.5 text-right text-slate-500">High Watermark</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">BANKED PROFIT</td><td id="p3Banked" class="py-1.5 text-right text-emerald-400">$2,050.00</td><td class="py-1.5 text-right text-slate-500">Lifetime Gains</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">50% PROFIT FLOOR</td><td id="p3Floor" class="py-1.5 text-right text-amber-300">$1,025.00</td><td class="py-1.5 text-right text-slate-500">Rule 2.1 / 3.1</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">PROFIT ALLOWANCE</td><td id="p3Allowance" class="py-1.5 text-right text-cyan-300">$1,025.00</td><td class="py-1.5 text-right text-slate-500">Cash Above Floor</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">ACTIVE BRACKET CAP</td><td id="p3BracketCap" class="py-1.5 text-right text-purple-300">$500.00</td><td class="py-1.5 text-right text-slate-500">Rule 3.2 Tier</td></tr>
+                        <tr><td class="py-1.5 text-slate-400">LOW BUFFER TRIGGER</td><td id="p3LowTrigger" class="py-1.5 text-right text-rose-300">$255.13</td><td class="py-1.5 text-right text-slate-500">25% Buffer Floor</td></tr>
+                    </tbody>
                 </table>
             </div>
         </section>
     </div>
 
-    <!-- RULE FOOTER -->
-    <footer class="grid grid-cols-2 lg:grid-cols-4 gap-2 font-mono-tech text-[10px]">
-        <div class="glass-panel p-2.5"><div class="text-cyan-300 font-bold">RULE 1.2 / 1.3</div><div class="text-slate-400">3L → 0.25%; 2W → 0.50%</div></div>
-        <div class="glass-panel p-2.5"><div class="text-emerald-300 font-bold">RULE 2.1 WIN-CAP</div><div class="text-slate-400">+1% locks +0.5% floor</div></div>
-        <div class="glass-panel p-2.5"><div class="text-purple-300 font-bold">MAX 3 SETUPS</div><div class="text-slate-400">Locks after 3 daily trades</div></div>
-        <div class="glass-panel p-2.5"><div class="text-rose-300 font-bold">RULE 2.2 BREAKER</div><div class="text-slate-400">-2% daily = hard halt</div></div>
-    </footer>
+    <!-- BOTTOM ROW: PANEL 04 (SIZING), PANEL 05 (PNL LEDGER), PANEL 06 (PROFIT DEFENSE) -->
+    <div id="bottomRow" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+
+        <!-- PANEL 04: SIZING & DAILY LIMITS -->
+        <section id="panel4" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron text-xs font-bold text-cyan-300">04 // SIZING &amp; DAILY LIMITS</span>
+                    <span id="p2Balance" class="font-mono-tech text-[10px] text-slate-300">$102,050.00</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] mb-2.5">
+                    <div id="table025" class="bg-slate-950/70 border border-slate-800 rounded-lg p-2">
+                        <div class="text-amber-300 font-bold mb-1">0.25% RISK ($250)</div>
+                        <div class="space-y-0.5 text-slate-400">
+                            <div class="flex justify-between"><span>1.0pt</span><span class="text-slate-200">2.50L</span></div>
+                            <div class="flex justify-between"><span>2.0pt</span><span class="text-slate-200">1.25L</span></div>
+                            <div class="flex justify-between"><span>3.0pt</span><span class="text-slate-200">0.83L</span></div>
+                            <div class="flex justify-between"><span>5.0pt</span><span class="text-slate-200">0.50L</span></div>
+                            <div class="flex justify-between"><span>10.0pt</span><span class="text-slate-200">0.25L</span></div>
+                        </div>
+                    </div>
+                    <div id="table050" class="bg-slate-950/70 border border-cyan-500/40 rounded-lg p-2">
+                        <div class="text-cyan-300 font-bold mb-1">0.50% RISK ($500)</div>
+                        <div class="space-y-0.5 text-slate-400">
+                            <div class="flex justify-between"><span>1.0pt</span><span class="text-slate-200">5.00L</span></div>
+                            <div class="flex justify-between"><span>2.0pt</span><span class="text-slate-200">2.50L</span></div>
+                            <div class="flex justify-between"><span>3.0pt</span><span class="text-slate-200">1.67L</span></div>
+                            <div class="flex justify-between"><span>5.0pt</span><span class="text-slate-200">1.00L</span></div>
+                            <div class="flex justify-between"><span>10.0pt</span><span class="text-slate-200">0.50L</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-950/80 border border-emerald-500/30 rounded-lg p-2.5 font-mono-tech text-[10px] space-y-1">
+                    <div class="flex justify-between"><span class="text-slate-500">DD Limit</span><span class="text-rose-400">-$2,000 (2%)</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">1% Target</span><span class="text-emerald-400">+$1,000.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Risk ($)</span><span id="p2RiskDollar" class="text-purple-300">$500.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Next Risk</span><span id="p2NextRisk" class="text-cyan-300">0.50%</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Daily PnL</span><span id="p2DailyPnl" class="text-emerald-400">$2,050.00</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Streak</span><span id="p2Streak" class="text-slate-200">1W / 0L</span></div>
+                    <div id="p2SysHeadline" class="pt-1 text-emerald-300 font-bold">PROFIT LOCK: Target Hit</div>
+                    <div id="p2SysSub" class="text-slate-400 text-[9px]">Target Achieved: +1% Profit Reached!</div>
+                </div>
+            </div>
+            <div class="flex items-center justify-between font-mono-tech text-[10px] pt-1">
+                <span class="text-slate-500">SETUPS</span>
+                <span id="p2TradesLeft" class="text-cyan-300 font-bold">1 / 3 LEFT</span>
+            </div>
+        </section>
+
+        <!-- PANEL 05: AUTOLOGGED PNL LEDGER -->
+        <section id="panel5" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-orbitron text-xs font-bold text-purple-300">05 // AUTOLOGGED PNL LEDGER</span>
+                    <span id="ledgerCapBadge" class="font-mono-tech text-[9px] px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-300">2 / 3 TRADES</span>
+                </div>
+                <p class="font-mono-tech text-[9px] text-slate-500 mb-2">Fees &amp; commissions included • Max 10 recent trades</p>
+                <div class="overflow-x-auto max-h-60">
+                    <table class="w-full font-mono-tech text-[9px] border-collapse">
+                        <thead>
+                            <tr class="text-slate-500 border-b border-slate-800 text-left">
+                                <th class="py-1 pr-1">#</th>
+                                <th class="py-1 px-1">Date</th>
+                                <th class="py-1 px-1 text-right">Gross</th>
+                                <th class="py-1 px-1 text-right">Fees</th>
+                                <th class="py-1 px-1 text-right">Net PnL</th>
+                                <th class="py-1 px-1 text-right">Balance</th>
+                                <th class="py-1 px-1 text-right">Daily</th>
+                                <th class="py-1 px-1 text-right">Risk</th>
+                                <th class="py-1 pl-1">Alert</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pnlTableBody" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[9px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-slate-400">RULE 1.2 / 1.3: 3L → 0.25%; 2W → 0.50%</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-slate-400">RULE 2.1 WIN-CAP: +1% locks +0.5% floor</div>
+            </div>
+        </section>
+
+        <!-- PANEL 06: PROFIT DEFENSE TELEMETRY -->
+        <section id="panel6" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron text-xs font-bold text-emerald-300">06 // PROFIT DEFENSE TELEMETRY</span>
+                    <select id="defenseStopSelect" onchange="selectStopPt(parseInt(this.value, 10))" class="bg-slate-900 border border-emerald-500/40 rounded px-1.5 py-0.5 font-mono-tech text-[10px] text-emerald-300 focus:outline-none">
+                        <option value="1">1 pt stop</option>
+                        <option value="2">2 pt stop</option>
+                        <option value="3" selected>3 pt stop</option>
+                        <option value="4">4 pt stop</option>
+                        <option value="5">5 pt stop</option>
+                        <option value="6">6 pt stop</option>
+                        <option value="7">7 pt stop</option>
+                        <option value="8">8 pt stop</option>
+                        <option value="9">9 pt stop</option>
+                        <option value="10">10 pt stop</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between font-mono-tech text-[10px] mb-2">
+                    <span id="defTitle" class="text-cyan-300 font-bold">3 POINT STOP // PROFIT DEFENSE</span>
+                    <span class="text-slate-500">PIP VAL: $100</span>
+                </div>
+                <table class="w-full font-mono-tech text-[10px] border-collapse mb-2.5">
+                    <thead>
+                        <tr class="text-slate-500 border-b border-slate-800 text-left">
+                            <th class="py-1">BULLETS</th>
+                            <th class="py-1 text-right">BUFFER</th>
+                            <th class="py-1 text-right">LOTS</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/70">
+                        <tr><td class="py-1 text-slate-300">Bullet 1 (25%)</td><td id="defB1Cash" class="py-1 text-right text-cyan-300">$256.25</td><td id="defB1Lot" class="py-1 text-right text-purple-300">0.85 lots</td></tr>
+                        <tr><td class="py-1 text-slate-300">Bullet 2 (25%)</td><td id="defB2Cash" class="py-1 text-right text-cyan-300">$256.25</td><td id="defB2Lot" class="py-1 text-right text-purple-300">0.85 lots</td></tr>
+                        <tr><td class="py-1 text-slate-300">Bullet 3 (50%)</td><td id="defB3Cash" class="py-1 text-right text-cyan-300">$512.50</td><td id="defB3Lot" class="py-1 text-right text-purple-300">1.71 lots</td></tr>
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[9px] text-center mb-2">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">GROSS GAIN</span><span id="defGross" class="text-emerald-400 font-bold">$2,050.00</span></div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">50% FLOOR</span><span id="defFloor" class="text-amber-300 font-bold">$1,025.00</span></div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">AVAIL BUFFER</span><span id="defAvail" class="text-cyan-300 font-bold">$1,025.00</span></div>
+                </div>
+            </div>
+            <div>
+                <div class="font-mono-tech text-[9px] text-slate-500 mb-1">1–10 PT STOP MATRIX (BULLET 1 LOTS):</div>
+                <div id="stopMiniGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
+            </div>
+        </section>
+    </div>
 
 <script>
 function focusSection(mode, btn) {
@@ -358,23 +423,30 @@ function focusSection(mode, btn) {
     }
 }
 
-function updateUtcClock() {
-    const el = document.getElementById('utcClock');
-    if (el) el.textContent = new Date().toISOString().substring(11, 19);
-}
-updateUtcClock();
-setInterval(updateUtcClock, 1000);
+setInterval(() => {
+    document.getElementById('utcClock').textContent = new Date().toISOString().substring(11, 19);
+}, 1000);
 
-const xauCtx = document.getElementById('xauChart').getContext('2d');
-const xauLabels = ['22:00','00:00','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00'];
-const xauPrices = [3704, 3691, 3678, 3664, 3655, 3648, 3642, 3639, 3637, 3636.38];
-new Chart(xauCtx, {
+// M1 Candle Countdown & Live Tick Simulation
+let m1Sec = 6;
+setInterval(() => {
+    m1Sec = m1Sec > 0 ? m1Sec - 1 : 59;
+    document.getElementById('m1Timer').textContent = '00:' + String(m1Sec).padStart(2, '0');
+    const jitter = (Math.random() - 0.5) * 0.4;
+    const bid = (3591.34 + jitter).toFixed(2);
+    const ask = (parseFloat(bid) + 0.30).toFixed(2);
+    document.getElementById('m1Bid').textContent = bid;
+    document.getElementById('m1Ask').textContent = ask;
+}, 1000);
+
+// 1H Regime Chart
+new Chart(document.getElementById('xauChart1H').getContext('2d'), {
     type: 'line',
     data: {
-        labels: xauLabels,
+        labels: ['22:00','00:00','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00'],
         datasets: [{
-            label: 'XAUUSD',
-            data: xauPrices,
+            label: 'XAUUSD 1H',
+            data: [3704, 3691, 3678, 3664, 3655, 3648, 3642, 3639, 3637, 3636.38],
             borderColor: '#00f0ff',
             backgroundColor: 'rgba(0, 240, 255, 0.12)',
             borderWidth: 2,
@@ -394,28 +466,63 @@ new Chart(xauCtx, {
     }
 });
 
-const INITIAL_STATE = () => ({
-    baseline: 100000.00,
-    equity: 102050.00,
-    peakEquity: 102050.00,
-    dailyPnl: 2050.00,
-    riskPct: 0.50,
-    winStreak: 1,
-    lossStreak: 0,
-    sessionTrades: 2,
-    profitLockActive: true,
-    halted: false,
-    trades: [
-        { id: 10, date: '12-27 14:15', gross: 1272.00, fees: -22.00, net: 1250.00, bal: 102050.00, daily: 2050.00, riskDollar: 500.00, riskPct: 0.50, alert: 'PROFIT LOCK: +1% Target -> Defense Telemetry' },
-        { id: 9,  date: '12-27 10:40', gross: 818.00,  fees: -18.00, net: 800.00,  bal: 100800.00, daily: 800.00,  riskDollar: 500.00, riskPct: 0.50, alert: 'STANDARD: +1.6R Mean-Reversion' }
-    ]
+// M1 Execution Chart
+new Chart(document.getElementById('xauChartM1').getContext('2d'), {
+    type: 'line',
+    data: {
+        labels: ['01:24','02:27','03:30','04:33','05:36','06:39','07:42'],
+        datasets: [{
+            label: 'XAUUSD M1',
+            data: [3661.2, 3648.5, 3635.0, 3622.4, 3608.9, 3598.1, 3591.34],
+            borderColor: '#b537f2',
+            backgroundColor: 'rgba(181, 55, 242, 0.14)',
+            borderWidth: 2,
+            tension: 0.3,
+            fill: true,
+            pointRadius: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } }
+        }
+    }
 });
 
-let state = INITIAL_STATE();
+function createInitialState() {
+    return {
+        baseline: 100000.00,
+        equity: 102050.00,
+        peakEquity: 102050.00,
+        dailyPnl: 2050.00,
+        riskPct: 0.50,
+        winStreak: 1,
+        lossStreak: 0,
+        sessionTrades: 2,
+        profitLockActive: true,
+        halted: false,
+        trades: [
+            { id: 10, date: '12-28 07:42', gross: 1272.00, fees: -22.00, net: 1250.00, bal: 102050.00, daily: 2050.00, riskDollar: 500.00, riskPct: 0.50, alert: 'PROFIT LOCK: +1% Target -> Defense Telemetry' },
+            { id: 9,  date: '12-28 04:33', gross: 818.00,  fees: -18.00, net: 800.00,  bal: 100800.00, daily: 800.00,  riskDollar: 500.00, riskPct: 0.50, alert: 'STANDARD: +1.6R Mean-Reversion' }
+        ]
+    };
+}
+
+let state = createInitialState();
 
 function fmtMoney(val) {
     const sign = val < 0 ? '-' : '';
     return sign + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function syncStopSelection() {
+    const val = document.getElementById('simStopPts').value;
+    document.getElementById('defenseStopSelect').value = val;
+    renderDefenseMatrix();
 }
 
 function renderAll() {
@@ -426,9 +533,8 @@ function renderAll() {
     const nextRiskDollar = bracketCap * (state.riskPct / 0.50);
 
     document.getElementById('topEquity').textContent = fmtMoney(state.equity);
-    const topDaily = document.getElementById('topDailyPnl');
-    topDaily.textContent = (state.dailyPnl >= 0 ? '+' : '') + fmtMoney(state.dailyPnl);
-    topDaily.className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+    document.getElementById('topDailyPnl').textContent = (state.dailyPnl >= 0 ? '+' : '') + fmtMoney(state.dailyPnl);
+    document.getElementById('topDailyPnl').className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
     document.getElementById('topNextRisk').textContent = `${fmtMoney(nextRiskDollar)} (${state.riskPct.toFixed(2)}%)`;
 
     document.getElementById('p2Balance').textContent = fmtMoney(state.equity);
@@ -437,9 +543,8 @@ function renderAll() {
     document.getElementById('p2DailyPnl').textContent = fmtMoney(state.dailyPnl);
     document.getElementById('p2Streak').textContent = `${state.winStreak}W / ${state.lossStreak}L`;
     document.getElementById('p2TradesLeft').textContent = `${Math.max(0, 3 - state.sessionTrades)} / 3 LEFT`;
-    const sidebarCap = document.getElementById('sidebarTradeCap');
-    if (sidebarCap) sidebarCap.textContent = `SETUPS: ${state.sessionTrades} / 3`;
-    document.getElementById('ledgerCapBadge').textContent = `SESSION: ${state.sessionTrades} / 3 TRADES`;
+    document.getElementById('sidebarTradeCap').textContent = `SETUPS: ${state.sessionTrades} / 3`;
+    document.getElementById('ledgerCapBadge').textContent = `${state.sessionTrades} / 3 TRADES`;
 
     const t025 = document.getElementById('table025');
     const t050 = document.getElementById('table050');
@@ -463,7 +568,7 @@ function renderAll() {
         badge.textContent = 'PROFIT LOCK: TARGET HIT';
         badge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
         head.textContent = 'PROFIT LOCK: Target Hit';
-        sub.textContent = `Floor locked at +${fmtMoney(floorProfit)}.`;
+        sub.textContent = 'Target Achieved: +1% Profit Reached!';
     } else {
         badge.textContent = 'STANDARD OPERATION';
         badge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold';
@@ -485,19 +590,18 @@ function renderAll() {
     tbody.innerHTML = '';
     state.trades.slice(0, 10).forEach(t => {
         const netColor = t.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td class="py-1 pr-2">#${t.id}</td>
-            <td class="py-1 pr-2 text-slate-400">${t.date}</td>
-            <td class="py-1 pr-2">${fmtMoney(t.gross)}</td>
-            <td class="py-1 pr-2 text-slate-400">${fmtMoney(t.fees)}</td>
-            <td class="py-1 pr-2 ${netColor}">${fmtMoney(t.net)}</td>
-            <td class="py-1 pr-2">${fmtMoney(t.bal)}</td>
-            <td class="py-1 pr-2">${fmtMoney(t.daily)}</td>
-            <td class="py-1 pr-2">${fmtMoney(t.riskDollar)} (${t.riskPct.toFixed(2)}%)</td>
-            <td class="py-1 text-slate-300">${t.alert}</td>
-        `;
-        tbody.appendChild(tr);
+        tbody.innerHTML += `
+            <tr>
+                <td class="py-1 pr-1 text-slate-500">#${t.id}</td>
+                <td class="py-1 px-1 text-slate-300 whitespace-nowrap">${t.date}</td>
+                <td class="py-1 px-1 text-right text-slate-200">${fmtMoney(t.gross)}</td>
+                <td class="py-1 px-1 text-right text-amber-300">${fmtMoney(t.fees)}</td>
+                <td class="py-1 px-1 text-right ${netColor}">${fmtMoney(t.net)}</td>
+                <td class="py-1 px-1 text-right text-cyan-300">${fmtMoney(t.bal)}</td>
+                <td class="py-1 px-1 text-right text-slate-200">${fmtMoney(t.daily)}</td>
+                <td class="py-1 px-1 text-right text-purple-300 whitespace-nowrap">${fmtMoney(t.riskDollar)} (${t.riskPct.toFixed(2)}%)</td>
+                <td class="py-1 pl-1 text-slate-400">${t.alert}</td>
+            </tr>`;
     });
 }
 
@@ -509,32 +613,39 @@ function renderDefenseMatrix(availBufferOverride, floorProfitOverride) {
     const b1Cash = availBuffer * 0.25;
     const b2Cash = availBuffer * 0.25;
     const b3Cash = availBuffer * 0.50;
+    const b1Lots = (b1Cash / (stopPts * pipVal)).toFixed(2);
 
     document.getElementById('defTitle').textContent = `${stopPts} POINT STOP // PROFIT DEFENSE`;
     document.getElementById('defB1Cash').textContent = fmtMoney(b1Cash);
     document.getElementById('defB2Cash').textContent = fmtMoney(b2Cash);
     document.getElementById('defB3Cash').textContent = fmtMoney(b3Cash);
-    document.getElementById('defB1Lot').textContent = `${(b1Cash / (stopPts * pipVal)).toFixed(2)} lots`;
+    document.getElementById('defB1Lot').textContent = `${b1Lots} lots`;
     document.getElementById('defB2Lot').textContent = `${(b2Cash / (stopPts * pipVal)).toFixed(2)} lots`;
     document.getElementById('defB3Lot').textContent = `${(b3Cash / (stopPts * pipVal)).toFixed(2)} lots`;
     document.getElementById('defGross').textContent = fmtMoney(state.dailyPnl);
     document.getElementById('defFloor').textContent = fmtMoney(floorProfit);
     document.getElementById('defAvail').textContent = fmtMoney(availBuffer);
 
+    document.getElementById('m1ActiveLots').textContent = state.profitLockActive ? b1Lots : (500 / (stopPts * pipVal)).toFixed(2);
+    document.getElementById('m1ModeTag').textContent = state.profitLockActive ? 'DEFENSE B1' : 'STANDARD';
+
     const mini = document.getElementById('stopMiniGrid');
     mini.innerHTML = '';
     for (let p = 1; p <= 10; p++) {
-        const active = p === stopPts
-            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold'
-            : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600';
+        const active = p === stopPts ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold' : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600';
         const lot1 = (b1Cash / (p * pipVal)).toFixed(2);
-        mini.innerHTML += `<button onclick="selectStopPt(${p})" class="border rounded py-1 text-center transition ${active}"><span class="block">${p}pt</span><span class="text-[7.5px] text-purple-300">${lot1}L</span></button>`;
+        mini.innerHTML += `<button type="button" onclick="selectStopPt(${p})" class="border rounded py-1 text-center transition ${active}"><span class="block">${p}pt</span><span class="text-[7.5px] text-purple-300">${lot1}L</span></button>`;
     }
 }
 
 function selectStopPt(p) {
     document.getElementById('defenseStopSelect').value = p;
+    document.getElementById('simStopPts').value = p;
     renderDefenseMatrix();
+}
+
+function executeQuickOrder(side) {
+    logSimulatedTrade();
 }
 
 function logSimulatedTrade() {
@@ -575,6 +686,7 @@ function logSimulatedTrade() {
     } else {
         alertMsg = 'RULE 3.3: Breakeven Streak Freeze';
     }
+
     if (state.dailyPnl >= 1000) {
         state.profitLockActive = true;
         alertMsg = 'RULE 2.1: Profit Lock (+0.5% Trailing Floor)';
@@ -590,15 +702,22 @@ function logSimulatedTrade() {
     const nextId = state.trades.length > 0 ? state.trades[0].id + 1 : 1;
     const nowStr = new Date().toISOString().substring(5, 16).replace('T', ' ');
     state.trades.unshift({
-        id: nextId, date: nowStr, gross, fees, net,
-        bal: state.equity, daily: state.dailyPnl, riskDollar,
-        riskPct: state.riskPct, alert: alertMsg
+        id: nextId,
+        date: nowStr,
+        gross: gross,
+        fees: fees,
+        net: net,
+        bal: state.equity,
+        daily: state.dailyPnl,
+        riskDollar: riskDollar,
+        riskPct: state.riskPct,
+        alert: alertMsg
     });
     renderAll();
 }
 
 function resetSession() {
-    state = INITIAL_STATE();
+    state = createInitialState();
     renderAll();
 }
 
@@ -608,4 +727,4 @@ renderAll();
 </html>
 """
 
-components.html(dashboard_html, height=920, scrolling=True)
+components.html(dashboard_html, height=940, scrolling=True)
