@@ -428,19 +428,26 @@ dashboard_html = """<!DOCTYPE html>
 
 <script>
 function renderTradingView(tvInterval) {
-    const el = document.getElementById('tv_clean_chart');
-    if (!el) return;
-    el.innerHTML = '';
-    if (typeof TradingView !== 'undefined' && TradingView.widget) {
-        new TradingView.widget({
-            autosize: true, symbol: 'PEPPERSTONE:XAUUSD', interval: tvInterval,
-            timezone: 'Asia/Kuala_Lumpur', theme: 'dark', style: '1', locale: 'en',
-            backgroundColor: '#0d1117', gridColor: 'rgba(255, 255, 255, 0.04)',
-            hide_top_toolbar: false, hide_side_toolbar: false, hide_legend: false,
-            allow_symbol_change: true, save_image: true, withdateranges: true,
-            container_id: 'tv_clean_chart'
-        });
-    }
+    document.getElementById('tv_clean_chart').innerHTML = '';
+    new TradingView.widget({
+        "autosize": true,
+        "symbol": "PEPPERSTONE:XAUUSD",
+        "interval": tvInterval,
+        "timezone": "Asia/Kuala_Lumpur",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "backgroundColor": "#0d1117",
+        "gridColor": "rgba(255, 255, 255, 0.04)",
+        "hide_top_toolbar": true,
+        "hide_side_toolbar": false,
+        "hide_legend": false,
+        "allow_symbol_change": false,
+        "save_image": true,
+        "withdateranges": true,
+        "container_id": "tv_clean_chart"
+    });
+}
 }
 renderTradingView('60');
 
