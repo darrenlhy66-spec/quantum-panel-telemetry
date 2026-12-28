@@ -124,7 +124,7 @@ dashboard_html = """<!DOCTYPE html>
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: UNIFIED SYNC TF + REAL-TIME GOLD STREAM + CHOP(12) + MTS-ALL • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: UNIFIED SYNC TF + REAL-TIME GOLD STREAM + STRETCHABLE CHOP(12) &amp; MTS-ALL • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -182,15 +182,14 @@ dashboard_html = """<!DOCTYPE html>
                 <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
                     <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">● CONNECTING STREAM...</span>
-                    <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">CHOP <strong id="p1ChopPill">--.--</strong></span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-400 mr-1">SYNC TF:</span>
-                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1m</button>
+                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
                     <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
                     <button id="tfBtn30m" onclick="changeTimeframe('30m', '30')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">30m</button>
-                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
                     <span class="text-slate-700">|</span>
@@ -455,8 +454,8 @@ function setPanePreset(mode) {
     const tv = document.getElementById('tvPaneBox');
     const chop = document.getElementById('chopPaneBox');
     const mts = document.getElementById('mtsPaneBox');
-    if (mode === 'candles') { tv.style.height = '490px'; chop.style.height = '50px'; mts.style.height = '50px'; }
-    else if (mode === 'indicators') { tv.style.height = '220px'; chop.style.height = '170px'; mts.style.height = '210px'; }
+    if (mode === 'candles') { tv.style.height = '490px'; chop.style.height = '55px'; mts.style.height = '55px'; }
+    else if (mode === 'indicators') { tv.style.height = '200px'; chop.style.height = '185px'; mts.style.height = '215px'; }
     else { tv.style.height = '300px'; chop.style.height = '85px'; mts.style.height = '95px'; }
     chopChart.resize();
     mtsChart.resize();
@@ -498,14 +497,14 @@ const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('
     data: {
         labels: [],
         datasets: [
-            { data: [], borderColor: '#d1d4dc', borderWidth: 1.5, tension: 0.2, pointRadius: 0 },
-            { data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [3, 3], pointRadius: 0 },
-            { data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [3, 3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            { data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.15, pointRadius: 0 },
+            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [3, 3], pointRadius: 0 },
+            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [3, 3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
-        scales: { x: { display: false }, y: { position: 'right', min: 15, max: 80, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } } }
+        scales: { x: { display: false }, y: { position: 'right', grace: '12%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } } }
     }
 });
 
@@ -514,16 +513,16 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
     data: {
         labels: [],
         datasets: [
-            { data: [], borderColor: '#2962ff', borderWidth: 1.5, tension: 0.3, pointRadius: 0 },
-            { data: [], borderColor: '#ff9800', borderWidth: 1.5, tension: 0.3, pointRadius: 0 },
-            { data: [], borderColor: '#f23645', borderWidth: 1.7, tension: 0.3, pointRadius: 0 }
+            { data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
+            { data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
+            { data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.25, pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
         scales: {
-            x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-            y: { position: 'right', min: 80, max: 100, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 10 } }
+            x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } },
+            y: { position: 'right', grace: '15%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } }
         }
     }
 });
@@ -599,7 +598,7 @@ function runPineMathOnBars(bars) {
         }
         return out;
     }
-    const chop12 = calcChop(12), chop14 = calcChop(14), tail = 32, tLabels = times.slice(-tail);
+    const chop12 = calcChop(12), chop14 = calcChop(14), tail = 90, tLabels = times.slice(-tail);
 
     chopChart.data.labels = tLabels;
     chopChart.data.datasets[0].data = chop12.slice(-tail).map(v => +v.toFixed(2));
@@ -608,9 +607,9 @@ function runPineMathOnBars(bars) {
     chopChart.update('none');
 
     mtsChart.data.labels = tLabels;
-    mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
-    mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
-    mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
+    mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.update('none');
 
     const adxNow = adx[n - 1], adxSlope = adx[n - 1] - adx[n - 2];
@@ -618,7 +617,6 @@ function runPineMathOnBars(bars) {
     const c12Now = chop12[n - 1], c14Now = chop14[n - 1];
 
     document.getElementById('p1ChopVal').textContent = c12Now.toFixed(2);
-    document.getElementById('p1ChopPill').textContent = c12Now.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12Now >= 61.8 ? '(Choppy)' : (c12Now <= 38.2 ? '(Trending)' : '(Transition)');
     document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${c14Now.toFixed(2)}`;
     document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
@@ -691,7 +689,7 @@ function changeTimeframe(streamTf, tvTf) {
     connectLiveGoldStream(streamTf);
 }
 
-connectLiveGoldStream('1h');
+connectLiveGoldStream('1m');
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
@@ -890,4 +888,4 @@ recalculateAll();
 </html>
 """
 
-components.html(dashboard_html, height=1440, scrolling=True)
+components.html(dashboard_html, height=1460, scrolling=True)
