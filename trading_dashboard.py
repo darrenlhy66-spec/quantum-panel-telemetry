@@ -185,10 +185,10 @@ dashboard_html = """<!DOCTYPE html>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-400 mr-1">SYNC TF:</span>
-                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
+                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
                     <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
-                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1h</button>
+                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
                     <span class="text-slate-700">|</span>
@@ -635,7 +635,6 @@ function runPineMathOnBars(bars) {
 }
 
 async function connectLiveGoldStream(tf) {
-    currentTf = tf;
     if (goldSocket) {
         try { goldSocket.close(); } catch (e) {}
         goldSocket = null;
@@ -643,20 +642,16 @@ async function connectLiveGoldStream(tf) {
     const badge = document.getElementById('wsStatusBadge');
     badge.textContent = `● LOADING ${tf.toUpperCase()}...`;
     badge.className = 'text-[9px] font-mono-tech text-amber-300 font-bold';
-
     try {
-        const restHost = 'https://' + 'https://binance.com' + '/api/v3/klines';
-        const res = await fetch(`${restHost}?symbol=PAXGUSDT&interval=${tf}&limit=500`);
+        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=500`);
         const klines = await res.json();
         liveBars = klines.map(k => {
-            const d = new Date(k.at(0));
+            const d = new Date(k[0]);
             const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            return { openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) };
+            return { openTime: k[0], t: tStr, h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]) };
         });
         runPineMathOnBars(liveBars);
-
-        const wsHost = 'wss://' + 'https://binance.com' + '/ws/paxgusdt@kline_';
-        goldSocket = new WebSocket(`${wsHost}${tf}`);
+        goldSocket = new WebSocket(`wss://stream.binance.com:9443/ws/paxgusdt@kline_${tf}`);
         goldSocket.onopen = () => {
             badge.textContent = `● LIVE WS (${tf.toUpperCase()})`;
             badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
@@ -668,14 +663,8 @@ async function connectLiveGoldStream(tf) {
             const d = new Date(k.t);
             const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
             const barObj = { openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) };
-
-            if (liveBars.at(-1).openTime === k.t) {
-                liveBars.splice(liveBars.length - 1, 1, barObj);
-            } else {
-                liveBars.push(barObj);
-                if (liveBars.length > 500) liveBars.shift();
-            }
-
+            if (liveBars[liveBars.length - 1].openTime === k.t) liveBars[liveBars.length - 1] = barObj;
+            else { liveBars.push(barObj); if (liveBars.length > 500) liveBars.shift(); }
             runPineMathOnBars(liveBars);
             document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
             document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
@@ -685,6 +674,7 @@ async function connectLiveGoldStream(tf) {
         setTimeout(() => connectLiveGoldStream(tf), 3000);
     }
 }
+
 function changeTimeframe(streamTf, tvTf) {
     ['1m', '5m', '15m', '1h', '4h', '1d'].forEach(id => {
         const btn = document.getElementById('tfBtn' + id);
@@ -698,7 +688,7 @@ function changeTimeframe(streamTf, tvTf) {
     connectLiveGoldStream(streamTf);
 }
 
-connectLiveGoldStream('1m');
+connectLiveGoldStream('1h');
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
