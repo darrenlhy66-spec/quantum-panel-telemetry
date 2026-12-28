@@ -102,7 +102,7 @@ dashboard_html = """<!DOCTYPE html>
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
 </style>
 </head>
-<body class="flex flex-col min-h-screen w-full p-2.5 gap-2.5">
+<body class="flex flex-col min-h-screen w-full p-3 gap-3">
 
     <!-- HORIZONTAL TOP COMMAND BAR -->
     <header class="glass-panel px-4 py-2.5 flex flex-col gap-2 shrink-0">
@@ -145,9 +145,9 @@ dashboard_html = """<!DOCTYPE html>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
             <nav class="flex flex-wrap items-center gap-1 text-[11px] font-mono-tech text-slate-400">
-                <button type="button" onclick="focusSection('all', this)" class="top-tab active px-2.5 py-1 rounded-t">ALL 6 PANELS</button>
-                <button type="button" onclick="focusSection('topRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-cyan-400">01-03</span> CHARTS &amp; EQUITY</button>
-                <button type="button" onclick="focusSection('bottomRow', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-purple-400">04-06</span> SIZING, PNL &amp; DEFENSE</button>
+                <button type="button" onclick="scrollToRow('row1', this)" class="top-tab active px-2.5 py-1 rounded-t"><span class="text-cyan-400">01-02</span> CHARTS</button>
+                <button type="button" onclick="scrollToRow('row2', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-purple-400">03-04</span> EQUITY &amp; SIZING</button>
+                <button type="button" onclick="scrollToRow('row3', this)" class="top-tab px-2.5 py-1 rounded-t"><span class="text-emerald-400">05-06</span> PNL &amp; DEFENSE</button>
             </nav>
 
             <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1 font-mono-tech text-[10px]">
@@ -185,124 +185,136 @@ dashboard_html = """<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- TOP ROW: PANEL 01 (1H REGIME), PANEL 02 (M1 EXECUTION), PANEL 03 (EQUITY & HWM) -->
-    <div id="topRow" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+    <!-- ROW 1: PANEL 01 & PANEL 02 (SIDE BY SIDE) -->
+    <div id="row1" class="grid grid-cols-1 md:grid-cols-2 gap-3">
 
-        <!-- PANEL 01: 1H REGIME TELEMETRY -->
-        <section id="panel1" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+        <!-- PANEL 01: XAUUSD 1H REGIME TELEMETRY -->
+        <section id="panel1" class="glass-panel p-4 flex flex-col justify-between gap-3">
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="font-orbitron text-xs font-bold text-cyan-300">01 // XAUUSD 1H REGIME</span>
+                    <span class="font-orbitron text-xs font-bold text-cyan-300">01 // XAUUSD 1H REGIME TELEMETRY</span>
                     <span class="font-mono-tech text-[10px] text-emerald-400">3,636.38 (+0.00%)</span>
                 </div>
-                <div class="h-36 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-1.5 mb-2.5">
+                <div class="h-44 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-2 mb-3">
                     <canvas id="xauChart1H"></canvas>
                 </div>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[10px]">
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CHOP (12,1)</span><span class="text-cyan-300">48.27</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CHOP STATE</span><span class="text-amber-300">Transition</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">HURST</span><span class="text-slate-200">Random Walk</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">VOL / VR</span><span class="text-slate-200">Normal / Mean-Rev</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">CROSS</span><span class="text-emerald-400">Bullish (DI+ &gt; DI-)</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">ADX (14)</span><span class="text-cyan-300">30.69 | Strong</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">ATR 14 / TR</span><span class="text-slate-200">7.26 / +38.2</span></div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">DI+ / DI-</span><span class="text-slate-200">35.8 / 25.6</span></div>
-                <div class="col-span-2 bg-slate-950/70 border border-slate-800 rounded px-2 py-1 flex justify-between"><span class="text-slate-500">MTS-ALL</span><span class="text-purple-300">30.69 • 25.82 • 52.61</span></div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono-tech text-[10px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">CHOP (12,1)</span><span class="text-cyan-300">48.27</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">CHOP STATE</span><span class="text-amber-300">Transition</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">HURST</span><span class="text-slate-200">Random Walk</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">CROSS</span><span class="text-emerald-400">Bullish (DI+ &gt; DI-)</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">VOL / VR</span><span class="text-slate-200">Normal / Mean-Rev</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">ADX (14)</span><span class="text-cyan-300">30.69 | Strong</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">ATR 14 / TR</span><span class="text-slate-200">7.26 / +38.2</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">DI+ / DI-</span><span class="text-slate-200">35.8 / 25.6</span></div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 flex justify-between"><span class="text-slate-500">MTS-ALL</span><span class="text-purple-300">30.69 • 25.82 • 52.61</span></div>
             </div>
         </section>
 
-        <!-- PANEL 02: M1 EXECUTION -->
-        <section id="panel2" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+        <!-- PANEL 02: XAUUSD M1 EXECUTION -->
+        <section id="panel2" class="glass-panel p-4 flex flex-col justify-between gap-3">
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <span class="font-orbitron text-xs font-bold text-purple-300">02 // XAUUSD M1 EXECUTION</span>
                     <span class="font-mono-tech text-[10px] text-cyan-300">BAR TIMER: <span id="m1Timer">00:06</span></span>
                 </div>
-                <div class="h-32 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-1.5 mb-2.5">
+                <div class="h-44 w-full bg-slate-950/70 border border-slate-800/90 rounded-lg p-2 mb-3">
                     <canvas id="xauChartM1"></canvas>
                 </div>
-                <div class="grid grid-cols-3 gap-2 font-mono-tech text-center">
-                    <button type="button" onclick="executeQuickOrder('sell')" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 rounded-lg py-2 transition">
+                <div class="grid grid-cols-3 gap-2.5 font-mono-tech text-center">
+                    <button type="button" onclick="executeQuickOrder('sell')" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 rounded-lg py-2.5 transition">
                         <div class="text-[9px] text-rose-300">SELL (BID)</div>
-                        <div id="m1Bid" class="text-sm font-bold text-rose-400">3591.34</div>
+                        <div id="m1Bid" class="text-base font-bold text-rose-400">3591.34</div>
                     </button>
-                    <div class="bg-slate-950/80 border border-cyan-500/30 rounded-lg py-2 flex flex-col justify-center">
+                    <div class="bg-slate-950/80 border border-cyan-500/30 rounded-lg py-2.5 flex flex-col justify-center">
                         <div class="text-[9px] text-slate-400">ACTIVE LOTS</div>
-                        <div id="m1ActiveLots" class="text-sm font-bold text-cyan-300">0.85</div>
+                        <div id="m1ActiveLots" class="text-base font-bold text-cyan-300">0.85</div>
                     </div>
-                    <button type="button" onclick="executeQuickOrder('buy')" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-lg py-2 transition">
+                    <button type="button" onclick="executeQuickOrder('buy')" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 rounded-lg py-2.5 transition">
                         <div class="text-[9px] text-emerald-300">BUY (ASK)</div>
-                        <div id="m1Ask" class="text-sm font-bold text-emerald-400">3591.64</div>
+                        <div id="m1Ask" class="text-base font-bold text-emerald-400">3591.64</div>
                     </button>
                 </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[10px]">
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">SPREAD</span>0.30 pts</div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">SESSION</span>28 Dec 07:42</div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-center"><span class="text-slate-500 block text-[8px]">MODE</span><span id="m1ModeTag" class="text-emerald-300">DEFENSE B1</span></div>
-            </div>
-        </section>
-
-        <!-- PANEL 03: EQUITY & HWM PROTECTION -->
-        <section id="panel3" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between">
-                <span class="font-orbitron text-xs font-bold text-emerald-300">03 // EQUITY &amp; HWM PROTECTION</span>
-                <span class="font-mono-tech text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full font-mono-tech text-[10px] border-collapse">
-                    <thead>
-                        <tr class="text-slate-500 border-b border-slate-800 text-left">
-                            <th class="py-1 pr-2">METRIC</th>
-                            <th class="py-1 px-2 text-right">VALUE</th>
-                            <th class="py-1 pl-2 text-right">RULE / STATE</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/70">
-                        <tr><td class="py-1.5 text-slate-400">BASELINE</td><td class="py-1.5 text-right text-slate-200">$100,000.00</td><td class="py-1.5 text-right text-slate-500">Rule 1.1 Anchor</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">CURRENT EQUITY</td><td id="p3CurEq" class="py-1.5 text-right text-cyan-300 font-bold">$102,050.00</td><td class="py-1.5 text-right text-slate-500">Live Balance</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">PEAK EQUITY</td><td id="p3PeakEq" class="py-1.5 text-right text-emerald-300">$102,050.00</td><td class="py-1.5 text-right text-slate-500">High Watermark</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">BANKED PROFIT</td><td id="p3Banked" class="py-1.5 text-right text-emerald-400">$2,050.00</td><td class="py-1.5 text-right text-slate-500">Lifetime Gains</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">50% PROFIT FLOOR</td><td id="p3Floor" class="py-1.5 text-right text-amber-300">$1,025.00</td><td class="py-1.5 text-right text-slate-500">Rule 2.1 / 3.1</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">PROFIT ALLOWANCE</td><td id="p3Allowance" class="py-1.5 text-right text-cyan-300">$1,025.00</td><td class="py-1.5 text-right text-slate-500">Cash Above Floor</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">ACTIVE BRACKET CAP</td><td id="p3BracketCap" class="py-1.5 text-right text-purple-300">$500.00</td><td class="py-1.5 text-right text-slate-500">Rule 3.2 Tier</td></tr>
-                        <tr><td class="py-1.5 text-slate-400">LOW BUFFER TRIGGER</td><td id="p3LowTrigger" class="py-1.5 text-right text-rose-300">$255.13</td><td class="py-1.5 text-right text-slate-500">25% Buffer Floor</td></tr>
-                    </tbody>
-                </table>
+            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 text-center"><span class="text-slate-500 block text-[8px]">SPREAD</span>0.30 pts</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 text-center"><span class="text-slate-500 block text-[8px]">SESSION</span>28 Dec 07:42</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 text-center"><span class="text-slate-500 block text-[8px]">MODE</span><span id="m1ModeTag" class="text-emerald-300">DEFENSE B1</span></div>
             </div>
         </section>
     </div>
 
-    <!-- BOTTOM ROW: PANEL 04 (SIZING), PANEL 05 (PNL LEDGER), PANEL 06 (PROFIT DEFENSE) -->
-    <div id="bottomRow" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+    <!-- ROW 2: PANEL 03 & PANEL 04 (SIDE BY SIDE) -->
+    <div id="row2" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+        <!-- PANEL 03: EQUITY & HWM PROTECTION -->
+        <section id="panel3" class="glass-panel p-4 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="font-orbitron text-xs font-bold text-emerald-300">03 // EQUITY &amp; HWM PROTECTION</span>
+                    <span class="font-mono-tech text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full font-mono-tech text-[11px] border-collapse">
+                        <thead>
+                            <tr class="text-slate-500 border-b border-slate-800 text-left">
+                                <th class="py-1.5 pr-2">METRIC</th>
+                                <th class="py-1.5 px-2 text-right">VALUE</th>
+                                <th class="py-1.5 pl-2 text-right">RULE / STATE</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <tr><td class="py-2 text-slate-400">BASELINE</td><td class="py-2 text-right text-slate-200">$100,000.00</td><td class="py-2 text-right text-slate-500">Rule 1.1 Anchor</td></tr>
+                            <tr><td class="py-2 text-slate-400">CURRENT EQUITY</td><td id="p3CurEq" class="py-2 text-right text-cyan-300 font-bold">$102,050.00</td><td class="py-2 text-right text-slate-500">Live Balance</td></tr>
+                            <tr><td class="py-2 text-slate-400">PEAK EQUITY</td><td id="p3PeakEq" class="py-2 text-right text-emerald-300">$102,050.00</td><td class="py-2 text-right text-slate-500">High Watermark</td></tr>
+                            <tr><td class="py-2 text-slate-400">BANKED PROFIT</td><td id="p3Banked" class="py-2 text-right text-emerald-400">$2,050.00</td><td class="py-2 text-right text-slate-500">Lifetime Gains</td></tr>
+                            <tr><td class="py-2 text-slate-400">50% PROFIT FLOOR</td><td id="p3Floor" class="py-2 text-right text-amber-300">$1,025.00</td><td class="py-2 text-right text-slate-500">Rule 2.1 / 3.1 Protection</td></tr>
+                            <tr><td class="py-2 text-slate-400">PROFIT ALLOWANCE</td><td id="p3Allowance" class="py-2 text-right text-cyan-300">$1,025.00</td><td class="py-2 text-right text-slate-500">Cash Above Floor</td></tr>
+                            <tr><td class="py-2 text-slate-400">ACTIVE BRACKET CAP</td><td id="p3BracketCap" class="py-2 text-right text-purple-300">$500.00</td><td class="py-2 text-right text-slate-500">Rule 3.4 Tier Lock</td></tr>
+                            <tr><td class="py-2 text-slate-400">LOW BUFFER TRIGGER</td><td id="p3LowTrigger" class="py-2 text-right text-rose-300">$255.13</td><td class="py-2 text-right text-slate-500">Rule 3.2 Threshold</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
         <!-- PANEL 04: SIZING & DAILY LIMITS -->
-        <section id="panel4" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+        <section id="panel4" class="glass-panel p-4 flex flex-col justify-between gap-3">
             <div>
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center justify-between mb-3">
                     <span class="font-orbitron text-xs font-bold text-cyan-300">04 // SIZING &amp; DAILY LIMITS</span>
-                    <span id="p2Balance" class="font-mono-tech text-[10px] text-slate-300">$102,050.00</span>
+                    <span class="font-mono-tech text-[10px] text-slate-300">BAL: <span id="p2Balance">$102,050.00</span></span>
                 </div>
-                <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] mb-2.5">
-                    <div id="table025" class="bg-slate-950/70 border border-slate-800 rounded-lg p-2">
-                        <div class="text-amber-300 font-bold mb-1">0.25% RISK ($250)</div>
-                        <div class="space-y-0.5 text-slate-400">
-                            <div class="flex justify-between"><span>1.0pt</span><span class="text-slate-200">2.50L</span></div>
-                            <div class="flex justify-between"><span>2.0pt</span><span class="text-slate-200">1.25L</span></div>
-                            <div class="flex justify-between"><span>3.0pt</span><span class="text-slate-200">0.83L</span></div>
-                            <div class="flex justify-between"><span>5.0pt</span><span class="text-slate-200">0.50L</span></div>
-                            <div class="flex justify-between"><span>10.0pt</span><span class="text-slate-200">0.25L</span></div>
+                <div class="grid grid-cols-2 gap-2.5 font-mono-tech text-[10px] mb-3">
+                    <div id="table025" class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5">
+                        <div class="text-amber-300 font-bold mb-1.5">0.25% RISK ($250) • 6 max</div>
+                        <div class="space-y-1 text-slate-400">
+                            <div class="flex justify-between"><span>1.0 pts</span><span class="text-slate-200">2.50 lots</span></div>
+                            <div class="flex justify-between"><span>1.5 pts</span><span class="text-slate-200">1.67 lots</span></div>
+                            <div class="flex justify-between"><span>2.0 pts</span><span class="text-slate-200">1.25 lots</span></div>
+                            <div class="flex justify-between"><span>2.5 pts</span><span class="text-slate-200">1.00 lots</span></div>
+                            <div class="flex justify-between"><span>3.0 pts</span><span class="text-slate-200">0.83 lots</span></div>
+                            <div class="flex justify-between"><span>4.0 pts</span><span class="text-slate-200">0.63 lots</span></div>
+                            <div class="flex justify-between"><span>5.0 pts</span><span class="text-slate-200">0.50 lots</span></div>
+                            <div class="flex justify-between"><span>6.0 pts</span><span class="text-slate-200">0.42 lots</span></div>
+                            <div class="flex justify-between"><span>8.0 pts</span><span class="text-slate-200">0.31 lots</span></div>
+                            <div class="flex justify-between"><span>10.0 pts</span><span class="text-slate-200">0.25 lots</span></div>
                         </div>
                     </div>
-                    <div id="table050" class="bg-slate-950/70 border border-cyan-500/40 rounded-lg p-2">
-                        <div class="text-cyan-300 font-bold mb-1">0.50% RISK ($500)</div>
-                        <div class="space-y-0.5 text-slate-400">
-                            <div class="flex justify-between"><span>1.0pt</span><span class="text-slate-200">5.00L</span></div>
-                            <div class="flex justify-between"><span>2.0pt</span><span class="text-slate-200">2.50L</span></div>
-                            <div class="flex justify-between"><span>3.0pt</span><span class="text-slate-200">1.67L</span></div>
-                            <div class="flex justify-between"><span>5.0pt</span><span class="text-slate-200">1.00L</span></div>
-                            <div class="flex justify-between"><span>10.0pt</span><span class="text-slate-200">0.50L</span></div>
+                    <div id="table050" class="bg-slate-950/70 border border-cyan-500/40 rounded-lg p-2.5">
+                        <div class="text-cyan-300 font-bold mb-1.5">0.50% RISK ($500) • 3 max</div>
+                        <div class="space-y-1 text-slate-400">
+                            <div class="flex justify-between"><span>1.0 pts</span><span class="text-slate-200">5.00 lots</span></div>
+                            <div class="flex justify-between"><span>1.5 pts</span><span class="text-slate-200">3.33 lots</span></div>
+                            <div class="flex justify-between"><span>2.0 pts</span><span class="text-slate-200">2.50 lots</span></div>
+                            <div class="flex justify-between"><span>2.5 pts</span><span class="text-slate-200">2.00 lots</span></div>
+                            <div class="flex justify-between"><span>3.0 pts</span><span class="text-slate-200">1.67 lots</span></div>
+                            <div class="flex justify-between"><span>4.0 pts</span><span class="text-slate-200">1.25 lots</span></div>
+                            <div class="flex justify-between"><span>5.0 pts</span><span class="text-slate-200">1.00 lots</span></div>
+                            <div class="flex justify-between"><span>6.0 pts</span><span class="text-slate-200">0.83 lots</span></div>
+                            <div class="flex justify-between"><span>8.0 pts</span><span class="text-slate-200">0.63 lots</span></div>
+                            <div class="flex justify-between"><span>10.0 pts</span><span class="text-slate-200">0.50 lots</span></div>
                         </div>
                     </div>
                 </div>
@@ -317,110 +329,106 @@ dashboard_html = """<!DOCTYPE html>
                     <div id="p2SysSub" class="text-slate-400 text-[9px]">Target Achieved: +1% Profit Reached!</div>
                 </div>
             </div>
-            <div class="flex items-center justify-between font-mono-tech text-[10px] pt-1">
+            <div class="flex items-center justify-between font-mono-tech text-[10px]">
                 <span class="text-slate-500">SETUPS</span>
                 <span id="p2TradesLeft" class="text-cyan-300 font-bold">1 / 3 LEFT</span>
             </div>
         </section>
+    </div>
+
+    <!-- ROW 3: PANEL 05 & PANEL 06 (SIDE BY SIDE) -->
+    <div id="row3" class="grid grid-cols-1 md:grid-cols-2 gap-3">
 
         <!-- PANEL 05: AUTOLOGGED PNL LEDGER -->
-        <section id="panel5" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+        <section id="panel5" class="glass-panel p-4 flex flex-col justify-between gap-3">
             <div>
                 <div class="flex items-center justify-between mb-1">
                     <span class="font-orbitron text-xs font-bold text-purple-300">05 // AUTOLOGGED PNL LEDGER</span>
                     <span id="ledgerCapBadge" class="font-mono-tech text-[9px] px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-300">2 / 3 TRADES</span>
                 </div>
-                <p class="font-mono-tech text-[9px] text-slate-500 mb-2">Fees &amp; commissions included • Max 10 recent trades</p>
-                <div class="overflow-x-auto max-h-60">
-                    <table class="w-full font-mono-tech text-[9px] border-collapse">
+                <p class="font-mono-tech text-[9px] text-slate-500 mb-2.5">Fees &amp; commissions included • Max 10 recent trades</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full font-mono-tech text-[10px] border-collapse">
                         <thead>
                             <tr class="text-slate-500 border-b border-slate-800 text-left">
-                                <th class="py-1 pr-1">#</th>
-                                <th class="py-1 px-1">Date</th>
-                                <th class="py-1 px-1 text-right">Gross</th>
-                                <th class="py-1 px-1 text-right">Fees</th>
-                                <th class="py-1 px-1 text-right">Net PnL</th>
-                                <th class="py-1 px-1 text-right">Balance</th>
-                                <th class="py-1 px-1 text-right">Daily</th>
-                                <th class="py-1 px-1 text-right">Risk</th>
-                                <th class="py-1 pl-1">Alert</th>
+                                <th class="py-1.5 pr-1.5">#</th>
+                                <th class="py-1.5 px-1.5">Date</th>
+                                <th class="py-1.5 px-1.5 text-right">Gross</th>
+                                <th class="py-1.5 px-1.5 text-right">Fees</th>
+                                <th class="py-1.5 px-1.5 text-right">Net PnL</th>
+                                <th class="py-1.5 px-1.5 text-right">Balance</th>
+                                <th class="py-1.5 px-1.5 text-right">Daily</th>
+                                <th class="py-1.5 px-1.5 text-right">Risk</th>
+                                <th class="py-1.5 pl-1.5">System Action / Alert</th>
                             </tr>
                         </thead>
                         <tbody id="pnlTableBody" class="divide-y divide-slate-800/60"></tbody>
                     </table>
                 </div>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[9px]">
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-slate-400">RULE 1.2 / 1.3: 3L → 0.25%; 2W → 0.50%</div>
-                <div class="bg-slate-950/70 border border-slate-800 rounded px-2 py-1 text-slate-400">RULE 2.1 WIN-CAP: +1% locks +0.5% floor</div>
+            <div class="grid grid-cols-2 gap-2 font-mono-tech text-[9px]">
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 text-slate-400">RULE 1.2 / 1.3: 3L → 0.25%; 2W → 0.50%</div>
+                <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1.5 text-slate-400">RULE 2.1 WIN-CAP: +1% locks +0.5% trailing floor</div>
             </div>
         </section>
 
         <!-- PANEL 06: PROFIT DEFENSE TELEMETRY -->
-        <section id="panel6" class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2.5">
+        <section id="panel6" class="glass-panel p-4 flex flex-col justify-between gap-3">
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <span class="font-orbitron text-xs font-bold text-emerald-300">06 // PROFIT DEFENSE TELEMETRY</span>
-                    <select id="defenseStopSelect" onchange="selectStopPt(parseInt(this.value, 10))" class="bg-slate-900 border border-emerald-500/40 rounded px-1.5 py-0.5 font-mono-tech text-[10px] text-emerald-300 focus:outline-none">
-                        <option value="1">1 pt stop</option>
-                        <option value="2">2 pt stop</option>
-                        <option value="3" selected>3 pt stop</option>
-                        <option value="4">4 pt stop</option>
-                        <option value="5">5 pt stop</option>
-                        <option value="6">6 pt stop</option>
-                        <option value="7">7 pt stop</option>
-                        <option value="8">8 pt stop</option>
-                        <option value="9">9 pt stop</option>
-                        <option value="10">10 pt stop</option>
-                    </select>
+                    <div class="flex items-center gap-1.5 font-mono-tech text-[10px]">
+                        <span class="text-slate-500">STOP:</span>
+                        <select id="defenseStopSelect" onchange="selectStopPt(parseInt(this.value, 10))" class="bg-slate-900 border border-emerald-500/40 rounded px-1.5 py-0.5 text-emerald-300 focus:outline-none">
+                            <option value="1">1 pt stop</option>
+                            <option value="2">2 pt stop</option>
+                            <option value="3" selected>3 pt stop</option>
+                            <option value="4">4 pt stop</option>
+                            <option value="5">5 pt stop</option>
+                            <option value="6">6 pt stop</option>
+                            <option value="7">7 pt stop</option>
+                            <option value="8">8 pt stop</option>
+                            <option value="9">9 pt stop</option>
+                            <option value="10">10 pt stop</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between font-mono-tech text-[10px] mb-2">
                     <span id="defTitle" class="text-cyan-300 font-bold">3 POINT STOP // PROFIT DEFENSE</span>
-                    <span class="text-slate-500">PIP VAL: $100</span>
+                    <span class="text-slate-500">PIP VAL: $100 • 3-BULLET SCALING (25/25/50%)</span>
                 </div>
-                <table class="w-full font-mono-tech text-[10px] border-collapse mb-2.5">
+                <table class="w-full font-mono-tech text-[10px] border-collapse mb-3">
                     <thead>
                         <tr class="text-slate-500 border-b border-slate-800 text-left">
-                            <th class="py-1">BULLETS</th>
-                            <th class="py-1 text-right">BUFFER</th>
-                            <th class="py-1 text-right">LOTS</th>
+                            <th class="py-1.5">BULLETS IN MAGAZINE</th>
+                            <th class="py-1.5 text-right">BUFFER ($)</th>
+                            <th class="py-1.5 text-right">LOT SIZE</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800/70">
-                        <tr><td class="py-1 text-slate-300">Bullet 1 (25%)</td><td id="defB1Cash" class="py-1 text-right text-cyan-300">$256.25</td><td id="defB1Lot" class="py-1 text-right text-purple-300">0.85 lots</td></tr>
-                        <tr><td class="py-1 text-slate-300">Bullet 2 (25%)</td><td id="defB2Cash" class="py-1 text-right text-cyan-300">$256.25</td><td id="defB2Lot" class="py-1 text-right text-purple-300">0.85 lots</td></tr>
-                        <tr><td class="py-1 text-slate-300">Bullet 3 (50%)</td><td id="defB3Cash" class="py-1 text-right text-cyan-300">$512.50</td><td id="defB3Lot" class="py-1 text-right text-purple-300">1.71 lots</td></tr>
+                        <tr><td class="py-1.5 text-slate-300">Bullet 1 (25% Buffer)</td><td id="defB1Cash" class="py-1.5 text-right text-cyan-300">$256.25</td><td id="defB1Lot" class="py-1.5 text-right text-purple-300">0.85 lots</td></tr>
+                        <tr><td class="py-1.5 text-slate-300">Bullet 2 (25% Buffer)</td><td id="defB2Cash" class="py-1.5 text-right text-cyan-300">$256.25</td><td id="defB2Lot" class="py-1.5 text-right text-purple-300">0.85 lots</td></tr>
+                        <tr><td class="py-1.5 text-slate-300">Bullet 3 (50% Buffer)</td><td id="defB3Cash" class="py-1.5 text-right text-cyan-300">$512.50</td><td id="defB3Lot" class="py-1.5 text-right text-purple-300">1.71 lots</td></tr>
                     </tbody>
                 </table>
-                <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[9px] text-center mb-2">
-                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">GROSS GAIN</span><span id="defGross" class="text-emerald-400 font-bold">$2,050.00</span></div>
-                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">50% FLOOR</span><span id="defFloor" class="text-amber-300 font-bold">$1,025.00</span></div>
-                    <div class="bg-slate-950/70 border border-slate-800 rounded p-1.5"><span class="text-slate-500 block">AVAIL BUFFER</span><span id="defAvail" class="text-cyan-300 font-bold">$1,025.00</span></div>
+                <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px] text-center mb-3">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-2"><span class="text-slate-500 block text-[8px]">GROSS GAIN</span><span id="defGross" class="text-emerald-400 font-bold">$2,050.00</span></div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-2"><span class="text-slate-500 block text-[8px]">50% FLOOR</span><span id="defFloor" class="text-amber-300 font-bold">$1,025.00</span></div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded p-2"><span class="text-slate-500 block text-[8px]">AVAIL BUFFER</span><span id="defAvail" class="text-cyan-300 font-bold">$1,025.00</span></div>
                 </div>
             </div>
             <div>
-                <div class="font-mono-tech text-[9px] text-slate-500 mb-1">1–10 PT STOP MATRIX (BULLET 1 LOTS):</div>
-                <div id="stopMiniGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
+                <div class="font-mono-tech text-[9px] text-slate-500 mb-1.5">1–10 PT STOP MATRIX (BULLET 1 LOTS):</div>
+                <div id="stopMiniGrid" class="grid grid-cols-5 gap-1.5 font-mono-tech text-[9px]"></div>
             </div>
         </section>
     </div>
 
 <script>
-function focusSection(mode, btn) {
+function scrollToRow(rowId, btn) {
     document.querySelectorAll('.top-tab').forEach(el => el.classList.remove('active'));
     btn.classList.add('active');
-    const topRow = document.getElementById('topRow');
-    const bottomRow = document.getElementById('bottomRow');
-    if (mode === 'all') {
-        topRow.classList.remove('hidden');
-        bottomRow.classList.remove('hidden');
-    } else if (mode === 'topRow') {
-        topRow.classList.remove('hidden');
-        bottomRow.classList.add('hidden');
-    } else {
-        topRow.classList.add('hidden');
-        bottomRow.classList.remove('hidden');
-    }
+    document.getElementById(rowId).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 setInterval(() => {
@@ -592,15 +600,15 @@ function renderAll() {
         const netColor = t.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
         tbody.innerHTML += `
             <tr>
-                <td class="py-1 pr-1 text-slate-500">#${t.id}</td>
-                <td class="py-1 px-1 text-slate-300 whitespace-nowrap">${t.date}</td>
-                <td class="py-1 px-1 text-right text-slate-200">${fmtMoney(t.gross)}</td>
-                <td class="py-1 px-1 text-right text-amber-300">${fmtMoney(t.fees)}</td>
-                <td class="py-1 px-1 text-right ${netColor}">${fmtMoney(t.net)}</td>
-                <td class="py-1 px-1 text-right text-cyan-300">${fmtMoney(t.bal)}</td>
-                <td class="py-1 px-1 text-right text-slate-200">${fmtMoney(t.daily)}</td>
-                <td class="py-1 px-1 text-right text-purple-300 whitespace-nowrap">${fmtMoney(t.riskDollar)} (${t.riskPct.toFixed(2)}%)</td>
-                <td class="py-1 pl-1 text-slate-400">${t.alert}</td>
+                <td class="py-1.5 pr-1.5 text-slate-500">#${t.id}</td>
+                <td class="py-1.5 px-1.5 text-slate-300 whitespace-nowrap">${t.date}</td>
+                <td class="py-1.5 px-1.5 text-right text-slate-200">${fmtMoney(t.gross)}</td>
+                <td class="py-1.5 px-1.5 text-right text-amber-300">${fmtMoney(t.fees)}</td>
+                <td class="py-1.5 px-1.5 text-right ${netColor}">${fmtMoney(t.net)}</td>
+                <td class="py-1.5 px-1.5 text-right text-cyan-300">${fmtMoney(t.bal)}</td>
+                <td class="py-1.5 px-1.5 text-right text-slate-200">${fmtMoney(t.daily)}</td>
+                <td class="py-1.5 px-1.5 text-right text-purple-300 whitespace-nowrap">${fmtMoney(t.riskDollar)} (${t.riskPct.toFixed(2)}%)</td>
+                <td class="py-1.5 pl-1.5 text-slate-400">${t.alert}</td>
             </tr>`;
     });
 }
@@ -634,7 +642,7 @@ function renderDefenseMatrix(availBufferOverride, floorProfitOverride) {
     for (let p = 1; p <= 10; p++) {
         const active = p === stopPts ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold' : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600';
         const lot1 = (b1Cash / (p * pipVal)).toFixed(2);
-        mini.innerHTML += `<button type="button" onclick="selectStopPt(${p})" class="border rounded py-1 text-center transition ${active}"><span class="block">${p}pt</span><span class="text-[7.5px] text-purple-300">${lot1}L</span></button>`;
+        mini.innerHTML += `<button type="button" onclick="selectStopPt(${p})" class="border rounded py-1.5 text-center transition ${active}"><span class="block">${p}pt</span><span class="text-[7.5px] text-purple-300">${lot1}L</span></button>`;
     }
 }
 
@@ -727,4 +735,4 @@ renderAll();
 </html>
 """
 
-components.html(dashboard_html, height=940, scrolling=True)
+components.html(dashboard_html, height=1180, scrolling=True)
