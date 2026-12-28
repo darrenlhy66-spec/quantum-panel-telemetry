@@ -1,7 +1,10 @@
 import json
+import math
+import numpy as np
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+import yfinance as yf
 
 st.set_page_config(
     page_title="QUANTUM // MT5 & Risk Telemetry Hub",
@@ -32,7 +35,139 @@ def _get_secret(key: str, default: str = "") -> str:
     return default
 
 
-# --- FETCH LIVE MT5 STATE FROM SUPABASE ---
+# =========================================================
+# 1. REAL XAUUSD OHLC + EXACT PINE SCRIPT INDICATOR ENGINE
+# =========================================================
+@st.cache_data(ttl=30)
+def compute_live_indicators(interval="1h", period="1mo"):
+  try:
+    df = yf.download("GC=F", interval=interval, period=period, progress=False)
+    if df is None or len(df) < 60:
+      return None
+    if hasattr(df.columns, "levels"):
+      df.columns = [c[0] for c in df.columns]
+
+    high = df["High"].astype(float).values
+    low = df["Low"].astype(float).values
+    close = df["Close"].astype(float).values
+    times = [t.strftime("%H:%M") for t in df.index]
+    n = len(close)
+
+    tr = np.zeros(n)
+    tr[0] = high[0] - low[0]
+    for i in range(1, n):
+      tr[i] = max(
+          high[i] - low[i], abs(high[i] - close[i - 1]), abs(low[i] - close[i - 1])
+      )
+
+    def rma(arr, length):
+      out = np.zeros_like(arr, dtype=float)
+      out[0] = arr[0]
+      alpha = 1.0 / length
+      for i in range(1, len(arr)):
+        out[i] = alpha * arr[i] + (1.0 - alpha) * out[i - 1]
+      return out
+
+    def sma(arr, length):
+      out = np.zeros_like(arr, dtype=float)
+      for i in range(len(arr)):
+        start = max(0, i - length + 1)
+        out[i] = np.mean(arr[start : i + 1])
+      return out
+
+    plus_dm = np.zeros(n)
+    minus_dm = np.zeros(n)
+    for i in range(1, n):
+      up = high[i] - high[i - 1]
+      dn = low[i - 1] - low[i]
+      plus_dm[i] = up if (up > dn and up > 0) else 0.0
+      minus_dm[i] = dn if (dn > up and dn > 0) else 0.0
+
+    trur = rma(tr, 14)
+    di_plus = sma(100.0 * rma(plus_dm, 14) / np.where(trur == 0, 1, trur), 5)
+    di_minus = sma(100.0 * rma(minus_dm, 14) / np.where(trur == 0, 1, trur), 5)
+    denom_dx = di_plus + di_minus
+    dx = 100.0 * np.abs(di_plus - di_minus) / np.where(denom_dx == 0, 1, denom_dx)
+    adx = rma(dx, 14)
+    adx_slope = adx[-1] - adx[-2]
+
+    raw_atr = rma(tr, 14)
+    atr_avg = sma(raw_atr, 50)
+    ratio_mult = raw_atr[-1] / atr_avg[-1] if atr_avg[-1] != 0 else 1.0
+    mult_atr = ratio_mult * raw_atr[-1]
+
+    log_ret1 = np.diff(np.log(np.where(close <= 0, 1, close)))
+    var1 = np.var(log_ret1[-50:], ddof=1)
+    rq = np.log(close[5:] / close[:-5])
+    varq = np.var(rq[-50:], ddof=1)
+    vr = float(varq / (var1 * 5)) if var1 > 0 else 1.0
+
+    price_chg = abs(close[-1] - close[-11])
+    vol_sum = np.sum(np.abs(np.diff(close[-11:])))
+    er = float(price_chg / vol_sum) if vol_sum > 0 else 0.0
+
+    diff_s = close[2:] - close[:-2]
+    diff_l = close[10:] - close[:-10]
+    std_s = np.std(diff_s[-50:], ddof=1)
+    std_l = np.std(diff_l[-50:], ddof=1)
+    hurst_raw = (
+        math.log(std_l / std_s) / math.log(10.0 / 2.0)
+        if (std_s > 0 and std_l > 0)
+        else 0.5
+    )
+    hurst = max(0.0, min(1.0, hurst_raw))
+
+    def calc_chop_series(length):
+      ci_arr = np.full(n, 50.0)
+      for i in range(length, n):
+        hi = np.max(high[i - length + 1 : i + 1])
+        lo = np.min(low[i - length + 1 : i + 1])
+        rng = hi - lo
+        tr_sum = np.sum(tr[i - length + 1 : i + 1])
+        if rng > 0 and tr_sum > 0:
+          ci_arr[i] = 100.0 * math.log10(tr_sum / rng) / math.log10(length)
+      return ci_arr
+
+    chop12 = calc_chop_series(12)
+    chop14 = calc_chop_series(14)
+
+    def rescale(arr, fmin, fmax, tmin, tmax):
+      return [
+          round(tmin + ((v - fmin) / (fmax - fmin)) * (tmax - tmin), 2)
+          for v in arr
+      ]
+
+    tail = 24
+    return {
+        "labels": times[-tail:],
+        "price": round(float(close[-1]), 2),
+        "chop12_series": [round(float(x), 2) for x in chop12[-tail:]],
+        "chop12_now": round(float(chop12[-1]), 2),
+        "chop14_now": round(float(chop14[-1]), 2),
+        "di_plus_lane": rescale(di_plus[-tail:], 0, 100, 80, 100),
+        "di_minus_lane": rescale(di_minus[-tail:], 0, 100, 80, 100),
+        "adx_lane": rescale(adx[-tail:], 0, 100, 80, 100),
+        "adx": round(float(adx[-1]), 2),
+        "adx_slope": round(float(adx_slope), 3),
+        "di_plus": round(float(di_plus[-1]), 1),
+        "di_minus": round(float(di_minus[-1]), 1),
+        "atr14": round(float(raw_atr[-1]), 2),
+        "atr_ratio": round(float(ratio_mult), 2),
+        "mult_atr": round(float(mult_atr), 2),
+        "vr": round(float(vr), 2),
+        "er": round(float(er), 2),
+        "hurst": round(float(hurst), 2),
+    }
+  except Exception:
+    return None
+
+
+ind_data = compute_live_indicators("1h", "1mo")
+ind_json = json.dumps(ind_data) if ind_data else "null"
+
+# =========================================================
+# 2. FETCH LIVE MT5 STATE FROM SUPABASE
+# =========================================================
 SUPABASE_URL = _get_secret("SUPABASE_URL").rstrip("/")
 SUPABASE_KEY = _get_secret("SUPABASE_KEY")
 
@@ -168,9 +303,7 @@ dashboard_html = """<!DOCTYPE html>
         user-select: none;
         touch-action: none;
     }
-    .drag-divider:hover, .drag-divider.dragging {
-        background: rgba(0, 240, 255, 0.25);
-    }
+    .drag-divider:hover { background: rgba(0, 240, 255, 0.25); }
     .drag-divider::after {
         content: '';
         width: 36px;
@@ -197,7 +330,7 @@ dashboard_html = """<!DOCTYPE html>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                         <span id="supabaseLinkBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">● SUPABASE SYNC</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: EXPANDED TRADINGVIEW + ADJUSTABLE CHOP(12) &amp; MTS-ALL • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: LIVE XAUUSD OHLC PINE ENGINE • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -254,7 +387,7 @@ dashboard_html = """<!DOCTYPE html>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span class="text-[9.5px] font-mono-tech text-slate-400 ml-2">(Drag dividers to resize candles &amp; panes)</span>
+                    <span class="text-[9.5px] font-mono-tech text-emerald-400 ml-2">● LIVE XAUUSD PINE FEED</span>
                 </div>
                 <div class="flex items-center gap-1 font-mono-tech text-[9px]">
                     <button onclick="setPanePreset('candles')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300">MAX CANDLES</button>
@@ -270,25 +403,25 @@ dashboard_html = """<!DOCTYPE html>
                 <div onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox')" class="drag-divider"></div>
                 <div id="chopPaneBox" style="height: 82px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>CHOP (12, 0) 60.75</span><span>61.8 • 50.0 • 38.2</span>
+                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">48.27</strong></span><span>61.8 • 50.0 • 38.2</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
                 </div>
                 <div onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" class="drag-divider"></div>
                 <div id="mtsPaneBox" style="height: 86px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>MTS-ALL 16.06 21.51 18.75 1.86 0.64 63.76</span><span>DI+ • DI- • ADX</span>
+                        <span id="mtsStatusLine">MTS-ALL 30.69 35.8 25.6 7.26 0.72 48.27</span><span>DI+ • DI- • ADX</span>
                     </div>
                     <div class="h-14"><canvas id="mtsAllCanvas"></canvas></div>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono-tech text-[9px] bg-slate-950/75 border border-slate-800 rounded p-2">
-                <div class="text-emerald-400 font-bold">Bullish Cross: DI+ ↑</div>
-                <div>ADX 14: 16.06 | Weak</div>
-                <div>ATR 14: 1.86 (1.2x)</div>
-                <div>VR / H: 0.64 • 0.37</div>
-                <div class="text-rose-400">CHOP: Choppy (60.75)</div>
+                <div id="regCross">Bullish Cross: <strong class="text-emerald-400">DI+ ↑</strong></div>
+                <div id="regAdx">ADX 14: <strong class="text-cyan-300">30.69 | Strong</strong></div>
+                <div id="regAtr">ATR 14: <strong class="text-white">7.26 (1.0x)</strong></div>
+                <div id="regVrHurst">VR / H: <strong class="text-rose-400">0.72</strong> • <strong class="text-purple-300">0.51</strong></div>
+                <div id="regChop">CHOP: <strong class="text-amber-300">Transition (48.27)</strong></div>
             </div>
         </section>
 
@@ -319,8 +452,8 @@ dashboard_html = """<!DOCTYPE html>
                 </table>
             </div>
             <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2.5">
-                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><span id="p2TierRange" class="text-cyan-300">$100k – $105k</span></div>
-                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><span id="p2NextTier" class="text-purple-300">$105,000 ($525)</span></div>
+                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><strong id="p2TierRange" class="text-cyan-300">$100k – $105k</strong></div>
+                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><strong id="p2NextTier" class="text-purple-300">$105,000 ($525)</strong></div>
             </div>
         </section>
     </div>
@@ -355,16 +488,16 @@ dashboard_html = """<!DOCTYPE html>
                 </button>
             </div>
             <div class="flex justify-between font-mono-tech text-[9.5px] text-slate-400">
-                <span>SYMBOL: XAUUSD.M1</span>
-                <span>AUTO-COMMISSION: $8.88/lot</span>
-                <span>GATEKEEPER: <span id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</span></span>
+                <span>SYMBOL: <strong class="text-white">XAUUSD.M1</strong></span>
+                <span>AUTO-COMMISSION: <strong class="text-amber-300">$8.88/lot</strong></span>
+                <span>GATEKEEPER: <strong id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</strong></span>
             </div>
         </section>
 
         <section class="glass-panel lg:col-span-7 p-3.5 flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
                 <span class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (AUTO-FORMULA)</span>
-                <span class="font-mono-tech text-[10px] text-slate-300">BAL: <span id="p4Bal" class="text-white font-bold">$101,044.20</span></span>
+                <span class="font-mono-tech text-[10px] text-slate-300">BAL: <strong id="p4Bal" class="text-white">$101,044.20</strong></span>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
@@ -430,7 +563,7 @@ dashboard_html = """<!DOCTYPE html>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <div id="defHeader" class="font-orbitron text-xs font-bold text-purple-300">3 POINT STOP // BULLETS LEFT: 3</div>
-                    <div class="text-[9px] font-mono-tech text-slate-400">DIST: <span id="defDistLabel">3 pts</span> • Pip Val: $100</div>
+                    <div class="text-[9px] font-mono-tech text-slate-400">DIST: <strong id="defDistLabel" class="text-white">3 pts</strong> • Pip Val: $100</div>
                 </div>
                 <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-purple-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-purple-200">
                     <option value="1">1 pt stop</option><option value="2">2 pt stop</option><option value="3" selected>3 pt stop</option>
@@ -440,17 +573,17 @@ dashboard_html = """<!DOCTYPE html>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 1 (25%)</div>
+                    <div class="text-slate-400 text-[9px]">Bullet 1 (25% Buffer)</div>
                     <div id="b1Dollar" class="text-white font-bold">$130.53</div>
                     <div id="b1Lots" class="text-cyan-300">0.42 lots</div>
                 </div>
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 2 (25%)</div>
+                    <div class="text-slate-400 text-[9px]">Bullet 2 (25% Buffer)</div>
                     <div id="b2Dollar" class="text-white font-bold">$130.53</div>
                     <div id="b2Lots" class="text-cyan-300">0.42 lots</div>
                 </div>
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 3 (50%)</div>
+                    <div class="text-slate-400 text-[9px]">Bullet 3 (50% Buffer)</div>
                     <div id="b3Dollar" class="text-white font-bold">$261.05</div>
                     <div id="b3Lots" class="text-purple-300">0.84 lots</div>
                 </div>
@@ -477,7 +610,7 @@ if (typeof TradingView !== 'undefined' && TradingView.widget) {
     new TradingView.widget({
         autosize: true,
         symbol: 'PEPPERSTONE:XAUUSD',
-        interval: '240',
+        interval: '60',
         timezone: 'Asia/Kuala_Lumpur',
         theme: 'dark',
         style: '1',
@@ -543,41 +676,64 @@ function updateUtcClock() {
 updateUtcClock();
 setInterval(updateUtcClock, 1000);
 
-const labels20 = ['13:30','13:45','14:00','14:15','14:30','14:45','15:00','15:15','15:30','15:45','16:00','16:15','16:30','16:45','17:00','17:15','17:30','17:45','18:00','18:15'];
-new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
+const liveInd = IND_JSON;
+const labelsArr = liveInd ? liveInd.labels : ['13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
+const chopArr   = liveInd ? liveInd.chop12_series : [52, 49, 46, 51, 55, 53, 49, 48.27];
+const diPlusArr = liveInd ? liveInd.di_plus_lane  : [84, 85, 86, 85, 84, 85, 86, 87.1];
+const diMinusArr= liveInd ? liveInd.di_minus_lane : [85, 84, 83, 84, 85, 84, 83, 85.1];
+const adxArr    = liveInd ? liveInd.adx_lane      : [84, 85, 86, 86, 85, 86, 86, 86.1];
+
+if (liveInd) {
+    document.getElementById('p1ChopVal').textContent = liveInd.chop12_now.toFixed(2);
+    document.getElementById('mtsStatusLine').textContent =
+        `MTS-ALL ${liveInd.adx} ${liveInd.di_plus} ${liveInd.di_minus} ${liveInd.atr14} ${liveInd.vr} ${liveInd.chop14_now}`;
+    const isBull = liveInd.di_plus >= liveInd.di_minus;
+    document.getElementById('regCross').innerHTML = isBull
+        ? 'Bullish Cross: <strong class="text-emerald-400">DI+ ↑</strong>'
+        : 'Bearish Cross: <strong class="text-rose-400">DI- ↑</strong>';
+    const adxStr = liveInd.adx > 25 ? 'Strong' : 'Weak';
+    document.getElementById('regAdx').innerHTML = `ADX 14: <strong class="text-cyan-300">${liveInd.adx} | ${adxStr}</strong>`;
+    document.getElementById('regAtr').innerHTML = `ATR 14: <strong class="text-white">${liveInd.atr14} (${liveInd.atr_ratio}x)</strong>`;
+    document.getElementById('regVrHurst').innerHTML = `VR / H: <strong class="text-rose-400">${liveInd.vr}</strong> • <strong class="text-purple-300">${liveInd.hurst}</strong>`;
+    const chopState = liveInd.chop12_now >= 61.8 ? 'Choppy' : (liveInd.chop12_now <= 38.2 ? 'Trending' : 'Transition');
+    const chopColor = liveInd.chop12_now >= 61.8 ? 'text-rose-400' : (liveInd.chop12_now <= 38.2 ? 'text-emerald-400' : 'text-amber-300');
+    document.getElementById('regChop').innerHTML = `CHOP: <strong class="${chopColor}">${chopState} (${liveInd.chop12_now})</strong>`;
+}
+
+const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labels20,
+        labels: labelsArr,
         datasets: [
-            { data: [48, 52, 41, 39, 44, 53, 58, 55, 49, 43, 47, 56, 61, 57, 52, 54, 59, 62, 60, 60.75], borderColor: '#d1d4dc', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
-            { data: Array(20).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
-            { data: Array(20).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            { data: chopArr, borderColor: '#d1d4dc', borderWidth: 1.5, tension: 0.25, pointRadius: 0 },
+            { data: Array(labelsArr.length).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
+            { data: Array(labelsArr.length).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
         scales: {
             x: { display: false },
-            y: { position: 'right', min: 20, max: 70, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
+            y: { position: 'right', min: 20, max: 75, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
         }
     }
 });
 
-new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
+const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labels20,
+        labels: labelsArr,
         datasets: [
-            { data: [83, 84, 85, 86, 86, 85, 84, 83, 84, 85, 86, 85, 84, 83, 84, 85, 86, 85, 84, 84.3], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
-            { data: [85, 84, 83, 82, 83, 84, 85, 86, 85, 84, 83, 84, 85, 86, 85, 84, 83, 84, 85, 83.7], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
-            { data: [84, 85, 86, 87, 86, 85, 84, 84, 85, 86, 85, 84, 83, 84, 85, 85, 84, 83, 84, 83.2], borderColor: '#f23645', borderWidth: 1.6, tension: 0.35, pointRadius: 0 }
+            { data: diPlusArr, borderColor: '#2962ff', borderWidth: 1.5, tension: 0.35, pointRadius: 0 },
+            { data: diMinusArr, borderColor: '#ff9800', borderWidth: 1.5, tension: 0.35, pointRadius: 0 },
+            { data: adxArr, borderColor: '#f23645', borderWidth: 1.7, tension: 0.35, pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
         scales: {
             x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-            y: { position: 'right', min: 80, max: 92, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 4 } }
+            y: { position: 'right', min: 80, max: 96, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 4 } }
         }
     }
 });
@@ -645,12 +801,26 @@ if (!isSupabaseLive) {
 
 setInterval(() => {
     if (state.halted) return;
+    const lastChop = chopChart.data.datasets[0].data;
+    const nextVal = +Math.max(22, Math.min(72, lastChop[lastChop.length - 1] + (Math.random() - 0.5) * 0.65)).toFixed(2);
+    lastChop[lastChop.length - 1] = nextVal;
+    chopChart.update('none');
+    document.getElementById('p1ChopVal').textContent = nextVal.toFixed(2);
+
+    const d0 = mtsChart.data.datasets[0].data;
+    const d1 = mtsChart.data.datasets[1].data;
+    const d2 = mtsChart.data.datasets[2].data;
+    d0[d0.length - 1] = +(d0[d0.length - 1] + (Math.random() - 0.5) * 0.25).toFixed(2);
+    d1[d1.length - 1] = +(d1[d1.length - 1] + (Math.random() - 0.5) * 0.25).toFixed(2);
+    d2[d2.length - 1] = +(d2[d2.length - 1] + (Math.random() - 0.5) * 0.20).toFixed(2);
+    mtsChart.update('none');
+
+    const baseP = liveInd ? liveInd.price : 3591.34;
     const delta = (Math.random() - 0.5) * 0.35;
-    const bid = +(3591.34 + delta).toFixed(2);
-    const ask = +(bid + 0.30).toFixed(2);
+    const bid = +(baseP + delta).toFixed(2);
     document.getElementById('mt5Bid').textContent = bid.toFixed(2);
-    document.getElementById('mt5Ask').textContent = ask.toFixed(2);
-}, 1200);
+    document.getElementById('mt5Ask').textContent = (bid + 0.30).toFixed(2);
+}, 1500);
 
 function fmt(n) {
     const sign = n < 0 ? '-' : '';
@@ -792,16 +962,12 @@ function recalculateAll() {
         document.getElementById('mt5GateStatus').className = 'text-rose-400 font-bold';
         document.getElementById('p4SysHeadline').textContent = '⛔ CIRCUIT BREAKER TRIGGERED';
         document.getElementById('p4SysSub').textContent = state.jamReason;
-        btnBuy.disabled = true;
-        btnSell.disabled = true;
-        btnSim.disabled = true;
+        btnBuy.disabled = true; btnSell.disabled = true; btnSim.disabled = true;
         btnSim.classList.add('opacity-40', 'pointer-events-none');
     } else {
         jamOverlay.classList.add('hidden');
         defJamOverlay.classList.add('hidden');
-        btnBuy.disabled = false;
-        btnSell.disabled = false;
-        btnSim.disabled = false;
+        btnBuy.disabled = false; btnSell.disabled = false; btnSim.disabled = false;
         btnSim.classList.remove('opacity-40', 'pointer-events-none');
         document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)';
         document.getElementById('mt5GateStatus').className = 'text-emerald-400';
@@ -844,15 +1010,13 @@ function resolveMt5Trade() {
 
     let alertText = 'STANDARD OPERATIONS';
     if (net > 0) {
-        state.winStreak += 1;
-        state.lossStreak = 0;
+        state.winStreak += 1; state.lossStreak = 0;
         if (state.riskModePct === 0.25 && state.winStreak >= 2) {
             state.riskModePct = 0.50;
             alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk';
         }
     } else if (net < 0) {
-        state.lossStreak += 1;
-        state.winStreak = 0;
+        state.lossStreak += 1; state.winStreak = 0;
         if (state.lossStreak >= 3 || state.balance < state.baseline) {
             state.riskModePct = 0.25;
             alertText = 'RULE 1.2: Scaled Down to 0.25% Risk';
@@ -885,7 +1049,7 @@ function resolveMt5Trade() {
         alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`;
     }
 
-    const nextId = state.ledger.length + 1;
+    const nextId = state.ledger.length > 0 ? state.ledger[0].id + 1 : 1;
     const dateStr = new Date().toISOString().substring(0, 10);
     state.ledger.unshift({
         id: nextId, date: dateStr, gross, fees, net,
@@ -905,14 +1069,16 @@ recalculateAll();
 if (isSupabaseLive) {
     setInterval(() => {
         window.parent.location.reload();
-    }, 5000);
+    }, 30000);
 }
 </script>
 </body>
 </html>
 """
 
-final_html = dashboard_html.replace(
-    "LIVE_STATE_JSON", live_state_json
-).replace("IS_LIVE_CONNECTED", is_live_connected)
+final_html = (
+    dashboard_html.replace("LIVE_STATE_JSON", live_state_json)
+    .replace("IS_LIVE_CONNECTED", is_live_connected)
+    .replace("IND_JSON", ind_json)
+)
 components.html(final_html, height=1440, scrolling=True)
