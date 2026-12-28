@@ -85,7 +85,7 @@ dashboard_html = """<!DOCTYPE html>
         );
     }
     .drag-divider {
-        height: 6px;
+        height: 10px;
         background: #0f172a;
         border-left: 1px solid #1e293b;
         border-right: 1px solid #1e293b;
@@ -97,14 +97,15 @@ dashboard_html = """<!DOCTYPE html>
         user-select: none;
         touch-action: none;
     }
-    .drag-divider:hover { background: rgba(0, 240, 255, 0.25); }
+    .drag-divider:hover, .drag-divider.active-drag { background: rgba(0, 240, 255, 0.30); }
     .drag-divider::after {
-        content: '';
-        width: 36px;
-        height: 2px;
-        border-radius: 2px;
-        background: rgba(0, 240, 255, 0.5);
+        content: '•••';
+        font-size: 9px;
+        line-height: 1;
+        letter-spacing: 3px;
+        color: #00f0ff;
     }
+    body.is-dragging * { cursor: ns-resize !important; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
 </style>
@@ -184,33 +185,33 @@ dashboard_html = """<!DOCTYPE html>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-400 mr-1">SYNC TF:</span>
-                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1m</button>
+                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
                     <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
-                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
                     <span class="text-slate-700">|</span>
                     <button onclick="setPanePreset('candles')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">MAX CANDLES</button>
                     <button onclick="setPanePreset('balanced')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
-                    <button onclick="setPanePreset('indicators')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">EXPAND INDS</button>
+                    <button onclick="setPanePreset('indicators')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">STRETCH INDS</button>
                 </div>
             </div>
 
             <div class="flex flex-col rounded-lg border border-slate-800 overflow-hidden bg-[#0d1117]">
-                <div id="tvPaneBox" style="height: 260px;" class="w-full">
+                <div id="tvPaneBox" style="height: 300px;" class="w-full">
                     <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
                 </div>
-                <div onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox')" class="drag-divider"></div>
-                <div id="chopPaneBox" style="height: 82px;" class="w-full bg-black p-1">
+                <div id="dragBar1" onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox', 'dragBar1')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox', 'dragBar1')" class="drag-divider"></div>
+                <div id="chopPaneBox" style="height: 85px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
                         <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">--.--</strong> <span id="p1ChopStateTag">(Transition)</span></span>
                         <span>61.8 Upper • 50.0 Mid • 38.2 Lower</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
                 </div>
-                <div onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" class="drag-divider"></div>
-                <div id="mtsPaneBox" style="height: 92px;" class="w-full bg-black p-1">
+                <div id="dragBar2" onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox', 'dragBar2')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox', 'dragBar2')" class="drag-divider"></div>
+                <div id="mtsPaneBox" style="height: 95px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
                         <span id="mtsStatusLine">MTS-ALL --.-- --.-- --.-- --.-- --.-- --.--</span>
                         <span>DI+ • DI- • ADX</span>
@@ -452,25 +453,34 @@ function setPanePreset(mode) {
     const tv = document.getElementById('tvPaneBox');
     const chop = document.getElementById('chopPaneBox');
     const mts = document.getElementById('mtsPaneBox');
-    if (mode === 'candles') { tv.style.height = '500px'; chop.style.height = '45px'; mts.style.height = '45px'; }
-    else if (mode === 'indicators') { tv.style.height = '260px'; chop.style.height = '150px'; mts.style.height = '180px'; }
-    else { tv.style.height = '260px'; chop.style.height = '82px'; mts.style.height = '92px'; }
+    if (mode === 'candles') { tv.style.height = '490px'; chop.style.height = '50px'; mts.style.height = '50px'; }
+    else if (mode === 'indicators') { tv.style.height = '230px'; chop.style.height = '165px'; mts.style.height = '195px'; }
+    else { tv.style.height = '300px'; chop.style.height = '85px'; mts.style.height = '95px'; }
+    chopChart.resize();
+    mtsChart.resize();
 }
 
-function startDrag(e, topId, botId) {
+function startDrag(e, topId, botId, barId) {
     e.preventDefault();
+    document.body.classList.add('is-dragging');
+    const barEl = document.getElementById(barId);
+    if (barEl) barEl.classList.add('active-drag');
     const topEl = document.getElementById(topId);
     const botEl = document.getElementById(botId);
     const startY = e.touches ? e.touches[0].clientY : e.clientY;
-    const startTopH = topEl.offsetHeight;
-    const startBotH = botEl.offsetHeight;
+    const startTopH = topEl.offsetHeight, startBotH = botEl.offsetHeight;
     function onMove(ev) {
         const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
-        const dy = curY - startY;
-        topEl.style.height = Math.max(40, startTopH + dy) + 'px';
-        botEl.style.height = Math.max(40, startBotH - dy) + 'px';
+        const total = startTopH + startBotH;
+        const newTop = Math.max(45, Math.min(total - 45, startTopH + (curY - startY)));
+        topEl.style.height = newTop + 'px';
+        botEl.style.height = (total - newTop) + 'px';
+        chopChart.resize();
+        mtsChart.resize();
     }
     function onEnd() {
+        document.body.classList.remove('is-dragging');
+        if (barEl) barEl.classList.remove('active-drag');
         window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
         window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
     }
@@ -517,10 +527,9 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
 });
 
 function rmaJS(arr, len) {
-    const out = new Array(arr.length);
-    out[0] = arr[0];
+    const out = [arr[0]];
     const a = 1.0 / len;
-    for (let i = 1; i < arr.length; i++) out[i] = a * arr[i] + (1 - a) * out[i - 1];
+    for (let i = 1; i < arr.length; i++) out.push(a * arr[i] + (1 - a) * out[i - 1]);
     return out;
 }
 function smaJS(arr, len) {
@@ -662,6 +671,7 @@ async function connectLiveGoldStream(tf) {
         };
     } catch (err) {
         badge.textContent = '○ STREAM RETRYING...';
+        setTimeout(() => connectLiveGoldStream(tf), 3000);
     }
 }
 
@@ -678,7 +688,7 @@ function changeTimeframe(streamTf, tvTf) {
     connectLiveGoldStream(streamTf);
 }
 
-connectLiveGoldStream('1h');
+connectLiveGoldStream('1m');
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
