@@ -37,9 +37,6 @@ dashboard_html = """<!DOCTYPE html>
         --panel-bg: rgba(11, 17, 32, 0.90);
         --border-glow: rgba(0, 240, 255, 0.24);
         --cyan: #00f0ff;
-        --purple: #b537f2;
-        --pink: #ff2a6d;
-        --emerald: #10b981;
     }
     * { box-sizing: border-box; }
     body {
@@ -85,7 +82,7 @@ dashboard_html = """<!DOCTYPE html>
         );
     }
     .drag-divider {
-        height: 12px;
+        height: 11px;
         background: #0f172a;
         border-left: 1px solid #1e293b;
         border-right: 1px solid #1e293b;
@@ -93,38 +90,36 @@ dashboard_html = """<!DOCTYPE html>
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.15s;
         user-select: none;
         touch-action: none;
     }
     .drag-divider:hover, .drag-divider.active-drag { background: rgba(0, 240, 255, 0.35); }
-    .drag-divider::after {
-        content: '•••';
-        font-size: 10px;
-        line-height: 1;
-        letter-spacing: 4px;
-        color: #00f0ff;
+    .drag-divider::after { content: '•••'; font-size: 10px; letter-spacing: 4px; color: #00f0ff; }
+    .y-axis-grip {
+        position: absolute;
+        top: 18px; right: 0; bottom: 14px; width: 42px;
+        cursor: ns-resize; z-index: 15; touch-action: none;
     }
-    body.is-dragging * { cursor: ns-resize !important; }
+    .y-axis-grip:hover { background: rgba(0, 240, 255, 0.08); border-left: 1px dashed rgba(0, 240, 255, 0.4); }
+    body.is-dragging iframe { pointer-events: none !important; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
 </style>
 </head>
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
 
-    <!-- TOP COMMAND BAR -->
     <header class="glass-panel px-4 py-2.5 flex flex-col gap-2 shrink-0">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.25)] shrink-0">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center shrink-0">
                     <span class="text-cyan-400 font-orbitron font-bold text-xs">Q//T</span>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
-                        <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
+                        <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: UNIFIED SYNC TF + REAL-TIME GOLD STREAM + STRETCHABLE CHOP(12) &amp; MTS-ALL • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: FREE-STRETCH PANES + RIGHT-AXIS Y-ZOOM + LIVE GOLD STREAM • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -169,319 +164,237 @@ dashboard_html = """<!DOCTYPE html>
                     <option value="0">0.0R (BE)</option><option value="-1.0">-1.0R (Loss)</option>
                     <option value="breaker">Force -2.0% Breaker (Jam Test)</option>
                 </select>
-                <button id="simExecBtn" onclick="resolveMt5Trade()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">⚡ RESOLVE DEAL</button>
-                <button onclick="resetState()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 transition">RESET SESSION</button>
+                <button id="simExecBtn" onclick="resolveMt5Trade()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold">RESOLVE DEAL</button>
+                <button onclick="resetState()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400">RESET SESSION</button>
             </div>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <section class="glass-panel p-3.5 md:col-span-8 flex flex-col justify-between gap-2">
+        <section class="glass-panel p-3.5 md:col-span-8 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">● CONNECTING STREAM...</span>
+                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">CONNECTING STREAM...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
-                    <span class="text-slate-400 mr-1">SYNC TF:</span>
-                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
-                    <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
-                    <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
-                    <button id="tfBtn30m" onclick="changeTimeframe('30m', '30')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">30m</button>
-                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1h</button>
-                    <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
-                    <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
-                    <span class="text-slate-700">|</span>
-                    <button onclick="setPanePreset('candles')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">MAX CANDLES</button>
-                    <button onclick="setPanePreset('balanced')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
-                    <button onclick="setPanePreset('indicators')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">STRETCH INDS</button>
+                    <button id="tfBtn1m" onclick="changeTimeframe('1m','1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1m</button>
+                    <button id="tfBtn5m" onclick="changeTimeframe('5m','5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">5m</button>
+                    <button id="tfBtn15m" onclick="changeTimeframe('15m','15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">15m</button>
+                    <button id="tfBtn30m" onclick="changeTimeframe('30m','30')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">30m</button>
+                    <button id="tfBtn1h" onclick="changeTimeframe('1h','60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <button id="tfBtn4h" onclick="changeTimeframe('4h','240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">4h</button>
+                    <button id="tfBtn1d" onclick="changeTimeframe('1d','1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1D</button>
+                    <span class="px-1 text-slate-600">|</span>
+                    <span class="text-slate-400">BARS:</span>
+                    <input id="barZoomSlider" type="range" min="30" max="240" value="95" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400">
+                    <span id="barZoomVal" class="text-cyan-300">95</span>
+                    <button onclick="resetAllScales()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">AUTO</button>
                 </div>
             </div>
 
-            <div class="flex flex-col rounded-lg border border-slate-800 overflow-hidden bg-[#0d1117]">
-                <div id="tvPaneBox" style="height: 300px;" class="w-full">
-                    <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
+            <div id="tvPaneBox" style="height: 370px;" class="rounded border border-slate-800 overflow-hidden bg-slate-950">
+                <div id="tv_clean_chart" class="w-full h-full"></div>
+            </div>
+
+            <div id="splitBar1" onmousedown="startSplitDrag(event,'tvPaneBox','chopPaneBox','splitBar1')" ontouchstart="startSplitDrag(event,'tvPaneBox','chopPaneBox','splitBar1')" class="drag-divider"></div>
+
+            <div id="chopPaneBox" style="height: 105px;" class="relative rounded border border-slate-800 bg-slate-950/90 p-1.5" onwheel="handleWheelZoom(event)">
+                <div class="flex items-center justify-between text-[9px] font-mono-tech text-slate-400 px-1">
+                    <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">--.--</strong> <span id="p1ChopStateTag">(Transition)</span></span>
+                    <button onclick="resetYAxis('chop')" class="text-cyan-300"><span id="p1ChopPill">--.--</span> <span id="chopScaleMode">[AUTO]</span></button>
                 </div>
-                <div id="dragBar1" onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox', 'dragBar1')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox', 'dragBar1')" class="drag-divider"></div>
-                <div id="chopPaneBox" style="height: 85px;" class="w-full bg-black p-1">
-                    <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">--.--</strong> <span id="p1ChopStateTag">(Transition)</span></span>
-                        <span>61.8 Upper • 50.0 Mid • 38.2 Lower</span>
-                    </div>
-                    <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
-                </div>
-                <div id="dragBar2" onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox', 'dragBar2')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox', 'dragBar2')" class="drag-divider"></div>
-                <div id="mtsPaneBox" style="height: 95px;" class="w-full bg-black p-1">
-                    <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span id="mtsStatusLine">MTS-ALL --.-- --.-- --.-- --.-- --.-- --.--</span>
-                        <span>DI+ • DI- • ADX</span>
-                    </div>
-                    <div class="h-16"><canvas id="mtsAllCanvas"></canvas></div>
+                <div class="h-[calc(100%-18px)] relative">
+                    <canvas id="chop12Canvas"></canvas>
+                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'chop')" ontouchstart="startYAxisDrag(event,'chop')"></div>
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/80 font-mono-tech text-[8.5px]">
-                <table class="w-full text-left border-collapse">
-                    <tbody class="divide-y divide-slate-800/80">
-                        <tr>
-                            <td id="tblCross" class="p-1 text-emerald-400 font-bold">Bullish Cross: DI+ ↑ above DI-</td>
-                            <td class="p-1">Vol: Normal</td><td id="tblVrState" class="p-1">VR: Mean-Rev</td>
-                            <td id="tblHurstState" class="p-1">Hurst: Mean-Rev</td><td id="tblChopState" class="p-1 text-amber-300">CHOP: Transition</td>
-                        </tr>
-                        <tr class="text-slate-400">
-                            <td id="tblAdx" class="p-1">ADX --.- | Weak</td>
-                            <td id="tblAtr" class="p-1">ATR 14: --.--</td><td id="tblVrVal" class="p-1">VR --.--</td>
-                            <td id="tblHurstVal" class="p-1">H --.--</td><td id="tblChopVal" class="p-1">CHOP --.--</td>
-                        </tr>
-                        <tr class="text-slate-400">
-                            <td id="tblDi" class="p-1">DI+ --.- | DI- --.-</td>
-                            <td id="tblRatio" class="p-1">Ratio: --.--x</td><td id="tblEr" class="p-1">ER --.-- (--%)</td>
-                            <td class="p-1">&lt;0.35 MR | &gt;0.65 TR</td><td class="p-1">&lt;38.2 TR | &gt;61.8 CH</td>
-                        </tr>
-                        <tr class="text-slate-400">
-                            <td id="tblSlope" class="p-1">Slope --.---</td>
-                            <td id="tblMult" class="p-1">Mult: --.--</td><td class="p-1">q=5 | ER=10</td>
-                            <td class="p-1">Lag 2/10</td><td class="p-1">Len 14</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div id="splitBar2" onmousedown="startSingleDrag(event,'mtsPaneBox','splitBar2')" ontouchstart="startSingleDrag(event,'mtsPaneBox','splitBar2')" class="drag-divider"></div>
+
+            <div id="mtsPaneBox" style="height: 130px;" class="relative rounded border border-slate-800 bg-slate-950/90 p-1.5" onwheel="handleWheelZoom(event)">
+                <div class="flex items-center justify-between text-[9px] font-mono-tech text-slate-400 px-1">
+                    <span id="mtsStatusLine">MTS-ALL --.-- --.-- --.-- --.-- --.-- --.--</span>
+                    <button onclick="resetYAxis('mts')" class="text-cyan-300">DI+ • DI- • ADX <span id="mtsScaleMode">[AUTO]</span></button>
+                </div>
+                <div class="h-[calc(100%-18px)] relative">
+                    <canvas id="mtsAllCanvas"></canvas>
+                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'mts')" ontouchstart="startYAxisDrag(event,'mts')"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[9px] font-mono-tech bg-slate-950/70 border border-slate-800/80 rounded p-2">
+                <div><div id="tblCross" class="text-emerald-300">Bullish Cross: DI+ above DI-</div><div id="tblAdx">ADX --.- | Weak</div><div id="tblDi">DI+ --.- | DI- --.-</div><div id="tblSlope">Slope --.---</div></div>
+                <div><div id="tblAtr">ATR 14: --.--</div><div id="tblRatio">Ratio: --.--x</div><div id="tblMult">Mult: --.--</div><div class="text-slate-500">q=5 | ER=10</div></div>
+                <div><div id="tblVrVal">VR --.--</div><div id="tblVrState">VR: Mean-Rev</div><div id="tblEr">ER --.-- (--%)</div><div class="text-slate-500">&lt;0.35 MR | &gt;0.65 TR</div></div>
+                <div><div id="tblHurstVal">H --.--</div><div id="tblHurstState">Hurst: Mean-Rev</div><div id="tblChopVal">CHOP --.--</div><div id="tblChopState">CHOP: Transition</div></div>
             </div>
         </section>
 
-        <section class="glass-panel md:col-span-4 p-3.5 flex flex-col justify-between gap-2">
-            <div>
-                <div class="flex items-center justify-between mb-2">
-                    <span class="font-orbitron text-xs font-bold tracking-wider text-purple-300">PANEL 2 // ACCOUNT MATH</span>
-                    <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
-                </div>
-                <table class="w-full text-left font-mono-tech text-[10.5px] border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-slate-500 text-[9px]">
-                            <th class="py-1.5">VARIABLE</th><th class="py-1.5 text-right">VALUE</th><th class="py-1.5 text-right">RULE</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-900">
-                        <tr><td class="py-1">BASELINE</td><td id="p2Base" class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1</td></tr>
-                        <tr><td class="py-1">CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-white">$101,044.20</td><td class="text-right text-slate-400">Live Bal</td></tr>
-                        <tr><td class="py-1">PEAK EQUITY</td><td id="p2PeakEq" class="text-right text-cyan-300">$101,044.20</td><td class="text-right text-slate-400">HWM</td></tr>
-                        <tr><td class="py-1">BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$1,044.20</td><td class="text-right text-slate-400">Gains</td></tr>
-                        <tr><td class="py-1">50% FLOOR</td><td id="p2Floor" class="text-right text-amber-300">$522.10</td><td class="text-right text-slate-400">Rule 3.1</td></tr>
-                        <tr><td class="py-1">ALLOWANCE</td><td id="p2Allowance" class="text-right text-cyan-300">$522.10</td><td class="text-right text-slate-400">Buffer</td></tr>
-                        <tr><td class="py-1">BRACKET CAP</td><td id="p2BracketCap" class="text-right text-white">$500.00</td><td class="text-right text-slate-400">Rule 3.4</td></tr>
-                        <tr><td class="py-1">LOW TRIGGER</td><td id="p2LowTrigger" class="text-right text-rose-400">$130.53</td><td class="text-right text-slate-400">Rule 3.2</td></tr>
-                    </tbody>
-                </table>
+        <section class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</span>
+                <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2.5">
-                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><strong class="text-cyan-300">$100k – $105k</strong></div>
-                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><strong class="text-purple-300">$105,000 ($525)</strong></div>
+            <table class="w-full text-[10px] font-mono-tech border-collapse">
+                <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left py-1">VARIABLE</th><th class="text-right py-1">VALUE</th><th class="text-right py-1">RULE</th></tr></thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    <tr><td>BASELINE</td><td id="p2Base" class="text-right">$100,000.00</td><td class="text-right text-slate-500">Rule 1.1</td></tr>
+                    <tr><td>CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-cyan-300">$101,044.20</td><td class="text-right text-slate-500">Live Bal</td></tr>
+                    <tr><td>PEAK EQUITY</td><td id="p2PeakEq" class="text-right">$101,044.20</td><td class="text-right text-slate-500">HWM</td></tr>
+                    <tr><td>BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$1,044.20</td><td class="text-right text-slate-500">Gains</td></tr>
+                    <tr><td>50% FLOOR</td><td id="p2Floor" class="text-right">$522.10</td><td class="text-right text-slate-500">Rule 3.1</td></tr>
+                    <tr><td>ALLOWANCE</td><td id="p2Allowance" class="text-right">$522.10</td><td class="text-right text-slate-500">Buffer</td></tr>
+                    <tr><td>BRACKET CAP</td><td id="p2BracketCap" class="text-right">$500.00</td><td class="text-right text-slate-500">Rule 3.4</td></tr>
+                    <tr><td>LOW TRIGGER</td><td id="p2LowTrigger" class="text-right">$130.53</td><td class="text-right text-slate-500">Rule 3.2</td></tr>
+                </tbody>
+            </table>
+            <div class="text-[10px] font-mono-tech bg-slate-950/70 border border-slate-800 rounded p-2 flex justify-between">
+                <span>TIER: $100k - $105k</span>
+                <span class="text-cyan-300">NEXT: $105k ($525)</span>
             </div>
         </section>
     </div>
 
-    <!-- ROW 2: PANEL 3 + PANEL 4 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <section class="glass-panel lg:col-span-5 p-3.5 relative overflow-hidden flex flex-col gap-2.5">
-            <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center backdrop-blur-sm">
-                <div class="text-rose-300 font-orbitron text-xs font-bold mb-1">⛔ SYSTEM JAMMED // CIRCUIT BREAKER ACTIVE</div>
-                <div id="jamReasonText" class="text-[10px] font-mono-tech text-slate-200 mb-3">RULE 2.2 BREACHED</div>
-                <button onclick="resetState()" class="px-3 py-1 rounded bg-rose-500/30 border border-rose-400 text-white font-mono-tech text-[10px] font-bold">SIMULATE NEXT SESSION RESET</button>
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <section class="glass-panel p-3.5 md:col-span-5 relative overflow-hidden flex flex-col gap-2">
+            <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
+                <div class="font-orbitron text-xs font-bold text-rose-300">SYSTEM JAMMED // CIRCUIT BREAKER ACTIVE</div>
+                <p id="jamReasonText" class="text-[10px] font-mono-tech text-rose-200 mt-1"></p>
+                <button onclick="resetState()" class="mt-3 px-3 py-1 rounded bg-rose-600/30 border border-rose-400 text-white text-[10px] font-mono-tech">SIMULATE NEXT SESSION RESET</button>
             </div>
             <div class="flex items-center justify-between">
-                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 3 // MT5 EXECUTION &amp; CIRCUIT BREAKER</span>
-                <span class="text-[9px] font-mono-tech text-emerald-400">● LINKED TO PANELS 2, 4, 5, 6</span>
-            </div>
-            <div class="h-36 bg-slate-950/80 rounded-lg border border-slate-800 p-1.5">
-                <canvas id="mt5ExecChart"></canvas>
+                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 3 // MT5 EXECUTION</span>
+                <span class="text-[9px] font-mono-tech text-emerald-400">LINKED TO PANELS 2, 4, 5, 6</span>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-center">
-                <button id="btnMt5Sell" onclick="resolveMt5Trade()" class="p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 hover:bg-rose-500/25">
-                    <div class="text-[9px] text-rose-300">MT5 SELL (BID)</div>
-                    <div id="mt5Bid" class="text-sm font-bold text-white">3591.34</div>
-                </button>
-                <div class="p-2 rounded-lg bg-slate-950/80 border border-cyan-500/40 flex flex-col justify-center">
-                    <div class="text-[9px] text-cyan-300">AUTO-SIZED LOTS</div>
-                    <div id="mt5AutoLots" class="text-sm font-bold text-white">0.42</div>
-                </div>
-                <button id="btnMt5Buy" onclick="resolveMt5Trade()" class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25">
-                    <div class="text-[9px] text-emerald-300">MT5 BUY (ASK)</div>
-                    <div id="mt5Ask" class="text-sm font-bold text-white">3591.64</div>
-                </button>
+                <button id="btnMt5Sell" onclick="resolveMt5Trade()" class="rounded border border-rose-500/50 bg-rose-500/15 py-2"><span class="block text-[9px] text-rose-300">SELL (BID)</span><span id="mt5Bid" class="text-sm font-bold text-white">3591.34</span></button>
+                <div class="rounded border border-cyan-500/40 bg-slate-950/80 py-2"><span class="block text-[9px] text-cyan-300">AUTO LOTS</span><span id="mt5AutoLots" class="text-sm font-bold text-cyan-300">0.42</span></div>
+                <button id="btnMt5Buy" onclick="resolveMt5Trade()" class="rounded border border-emerald-500/50 bg-emerald-500/15 py-2"><span class="block text-[9px] text-emerald-300">BUY (ASK)</span><span id="mt5Ask" class="text-sm font-bold text-white">3591.64</span></button>
             </div>
-            <div class="flex justify-between font-mono-tech text-[9.5px] text-slate-400">
-                <span>SYMBOL: <strong class="text-white">XAUUSD.M1</strong></span>
-                <span>AUTO-COMMISSION: <strong class="text-amber-300">$8.88/lot</strong></span>
-                <span>GATEKEEPER: <strong id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</strong></span>
+            <div class="h-32 rounded border border-slate-800 bg-slate-950/80 p-1.5"><canvas id="mt5ExecChart"></canvas></div>
+            <div class="flex justify-between text-[9px] font-mono-tech text-slate-400">
+                <span>SYMBOL: XAUUSD.M1 • $8.88/lot</span>
+                <span>GATE: <strong id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</strong></span>
             </div>
         </section>
 
-        <section class="glass-panel lg:col-span-7 p-3.5 flex flex-col gap-2.5">
+        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col gap-2 font-mono-tech text-[10px]">
             <div class="flex items-center justify-between">
-                <span class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (AUTO-FORMULA)</span>
-                <span class="font-mono-tech text-[10px] text-slate-300">BAL: <strong id="p4Bal" class="text-white">$101,044.20</strong></span>
+                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 4 // RISK TELEMETRY</span>
+                <span>BAL: <strong id="p4Bal" class="text-cyan-300">$101,044.20</strong></span>
             </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-amber-300 font-bold mb-1">0.25% RISK</div>
-                    <div id="list025" class="space-y-0.5 text-slate-300"></div>
-                </div>
-                <div class="bg-slate-950/75 border border-cyan-500/40 rounded p-2">
-                    <div class="text-cyan-300 font-bold mb-1">0.50% RISK</div>
-                    <div id="list050" class="space-y-0.5 text-slate-300"></div>
-                </div>
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-purple-300 font-bold mb-1">1.00% RISK</div>
-                    <div id="list100" class="space-y-0.5 text-slate-300"></div>
-                </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div class="rounded border border-amber-500/30 bg-slate-950/70 p-2"><div class="text-amber-300 mb-1">0.25% RISK</div><div id="list025" class="space-y-0.5 text-[9px]"></div></div>
+                <div class="rounded border border-cyan-500/30 bg-slate-950/70 p-2"><div class="text-cyan-300 mb-1">0.50% RISK</div><div id="list050" class="space-y-0.5 text-[9px]"></div></div>
+                <div class="rounded border border-purple-500/30 bg-slate-950/70 p-2"><div class="text-purple-300 mb-1">1.00% RISK</div><div id="list100" class="space-y-0.5 text-[9px]"></div></div>
             </div>
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 font-mono-tech text-[9.5px] bg-slate-950/80 border border-slate-800 rounded p-2">
-                <div><span class="text-slate-500 block">Daily DD Limit</span><span id="p4DdLimit" class="text-rose-400">$2,000.00</span></div>
-                <div><span class="text-slate-500 block">1% Target</span><span id="p4Target1" class="text-emerald-400">$1,000.00</span></div>
-                <div><span class="text-slate-500 block">Risk ($)</span><span id="p4RiskDollar" class="text-white">$500.00</span></div>
-                <div><span class="text-slate-500 block">Next Risk %</span><span id="p4NextRiskPct" class="text-cyan-300">0.49%</span></div>
-                <div><span class="text-slate-500 block">Daily PnL</span><span id="p4DailyPnl" class="text-emerald-400">$1,044.20</span></div>
-                <div><span class="text-slate-500 block">Streak</span><span id="p4Streak" class="text-white">1W / 0L</span></div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-950/70 border border-slate-800 rounded p-2">
+                <div>DD Limit: <strong id="p4DdLimit">$2,000.00</strong></div>
+                <div>1% Target: <strong id="p4Target1">$1,000.00</strong></div>
+                <div>Risk ($): <strong id="p4RiskDollar">$500.00</strong></div>
+                <div>Next %: <strong id="p4NextRiskPct">0.49%</strong></div>
+                <div>Daily PnL: <strong id="p4DailyPnl" class="text-emerald-400">$1,044.20</strong></div>
+                <div>Streak: <strong id="p4Streak">1W / 0L</strong></div>
+                <div>Trades: <strong id="p4TradeCounter">1 / 3 USED</strong></div>
+                <div id="p4SysHeadline" class="text-emerald-300 font-bold">PROFIT LOCK</div>
             </div>
-            <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded px-3 py-2 font-mono-tech text-[10px]">
-                <div>
-                    <span id="p4SysHeadline" class="font-bold text-emerald-300">💡 PROFIT LOCK: Target Hit</span>
-                    <span id="p4SysSub" class="text-slate-300 ml-2">✅ +1% Target Reached! ➡️ 💠 Defense Telemetry</span>
-                </div>
-                <span id="p4TradeCounter" class="text-cyan-300 font-bold">1 / 3 USED</span>
-            </div>
+            <div id="p4SysSub" class="text-[9px] text-slate-400">+1% Target Reached! Defense Telemetry active.</div>
         </section>
     </div>
 
-    <!-- ROW 3: PANEL 5 + PANEL 6 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <section class="glass-panel lg:col-span-7 p-3.5 flex flex-col gap-2">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col gap-2">
             <div class="flex items-center justify-between">
-                <div>
-                    <div class="font-orbitron text-xs font-bold text-emerald-300">PANEL 5 // AUTOLOGGED PNL LEDGER</div>
-                    <div class="text-[9.5px] font-mono-tech text-slate-400">Auto-synced from deals + fees • Max 10 recent trades</div>
-                </div>
-                <span id="p5CountBadge" class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 / 3 TRADES</span>
+                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 5 // AUTOLOGGED PNL LEDGER</span>
+                <span id="p5CountBadge" class="text-[10px] font-mono-tech text-cyan-300">1 / 3 TRADES</span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-[10px] font-mono-tech">
-                    <thead>
-                        <tr class="text-slate-500 border-b border-slate-800 text-left">
-                            <th class="py-1 pr-2">#</th><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Gross</th>
-                            <th class="py-1 pr-2">Fees</th><th class="py-1 pr-2">Net PnL</th><th class="py-1 pr-2">Balance</th>
-                            <th class="py-1 pr-2">Peak</th><th class="py-1 pr-2">Daily PnL</th><th class="py-1 pr-2">Risk ($)</th>
-                            <th class="py-1">System Action / Alert</th>
-                        </tr>
-                    </thead>
-                    <tbody id="pnlLedgerBody" class="divide-y divide-slate-900"></tbody>
+                <table class="w-full text-[9px] font-mono-tech border-collapse">
+                    <thead><tr class="text-slate-500 border-b border-slate-800"><th class="text-left py-1">#</th><th class="text-left">Date</th><th class="text-right">Gross</th><th class="text-right">Fees</th><th class="text-right">Net</th><th class="text-right">Balance</th><th class="text-right">Peak</th><th class="text-right">Daily</th><th class="text-right">Risk</th><th class="text-left pl-2">Alert</th></tr></thead>
+                    <tbody id="pnlLedgerBody" class="divide-y divide-slate-800/60"></tbody>
                 </table>
             </div>
         </section>
 
-        <section class="glass-panel lg:col-span-5 p-3.5 relative overflow-hidden flex flex-col gap-2.5">
-            <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex items-center justify-center p-4 font-mono-tech text-xs font-bold text-rose-200">
-                🔒 DEFENSE MATRIX LOCKED — SESSION HALTED
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <div id="defHeader" class="font-orbitron text-xs font-bold text-purple-300">3 POINT STOP // BULLETS LEFT: 3</div>
-                    <div class="text-[9px] font-mono-tech text-slate-400">DIST: <strong id="defDistLabel" class="text-white">3 pts</strong> • Pip Val: $100</div>
-                </div>
-                <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-purple-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-purple-200">
-                    <option value="1">1 pt stop</option><option value="2">2 pt stop</option><option value="3" selected>3 pt stop</option>
-                    <option value="4">4 pt stop</option><option value="5">5 pt stop</option><option value="6">6 pt stop</option>
-                    <option value="7">7 pt stop</option><option value="8">8 pt stop</option><option value="9">9 pt stop</option><option value="10">10 pt stop</option>
+        <section class="glass-panel p-3.5 md:col-span-5 relative overflow-hidden flex flex-col gap-2 font-mono-tech text-[10px]">
+            <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex items-center justify-center text-xs font-orbitron font-bold text-rose-200">DEFENSE MATRIX LOCKED</div>
+            <div class="flex items-center justify-between">
+                <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 6 // PROFIT DEFENSE</span>
+                <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-cyan-300">
+                    <option value="1">1 pt</option><option value="2">2 pt</option><option value="3" selected>3 pt</option>
+                    <option value="4">4 pt</option><option value="5">5 pt</option><option value="6">6 pt</option>
+                    <option value="7">7 pt</option><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option>
                 </select>
             </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 1 (25% Buffer)</div>
-                    <div id="b1Dollar" class="text-white font-bold">$130.53</div>
-                    <div id="b1Lots" class="text-cyan-300">0.42 lots</div>
-                </div>
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 2 (25% Buffer)</div>
-                    <div id="b2Dollar" class="text-white font-bold">$130.53</div>
-                    <div id="b2Lots" class="text-cyan-300">0.42 lots</div>
-                </div>
-                <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
-                    <div class="text-slate-400 text-[9px]">Bullet 3 (50% Buffer)</div>
-                    <div id="b3Dollar" class="text-white font-bold">$261.05</div>
-                    <div id="b3Lots" class="text-purple-300">0.84 lots</div>
-                </div>
+            <div class="flex justify-between text-[9px] text-slate-400">
+                <span id="defHeader">3 POINT STOP // BULLETS LEFT: 3</span>
+                <span>DIST: <strong id="defDistLabel">3 pts</strong></span>
             </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2">
-                <div><span class="text-slate-500 text-[9px] block">TODAY'S GROSS GAIN</span><span id="defGrossGain" class="text-emerald-400">$1,044.20</span></div>
-                <div><span class="text-slate-500 text-[9px] block">50% RETENTION FLOOR</span><span id="defRetFloor" class="text-amber-300">$522.10</span></div>
-                <div><span class="text-slate-500 text-[9px] block">AVAILABLE BUFFER</span><span id="defAvailBuf" class="text-cyan-300">$522.10</span></div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B1 (25%)</div><div id="b1Dollar" class="text-cyan-300">$130.53</div><div id="b1Lots" class="text-[8px]">0.42 lots</div></div>
+                <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B2 (25%)</div><div id="b2Dollar" class="text-cyan-300">$130.53</div><div id="b2Lots" class="text-[8px]">0.42 lots</div></div>
+                <div class="rounded border border-slate-800 bg-slate-950/70 p-1.5"><div class="text-[8px] text-slate-400">B3 (50%)</div><div id="b3Dollar" class="text-purple-300">$261.05</div><div id="b3Lots" class="text-[8px]">0.84 lots</div></div>
             </div>
-            <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
+            <div class="grid grid-cols-3 gap-2 text-[9px] bg-slate-950/70 border border-slate-800 rounded p-1.5">
+                <div>Gross: <strong id="defGrossGain">$1,044.20</strong></div>
+                <div>Floor: <strong id="defRetFloor">$522.10</strong></div>
+                <div>Buffer: <strong id="defAvailBuf">$522.10</strong></div>
+            </div>
+            <div id="miniStopGrid" class="grid grid-cols-5 gap-1 text-[8px]"></div>
         </section>
     </div>
-
-    <!-- RULE FOOTER -->
-    <footer class="grid grid-cols-2 lg:grid-cols-4 gap-2 font-mono-tech text-[10px]">
-        <div class="glass-panel p-2.5"><div class="text-cyan-300 font-bold">RULE 1.2 / 1.3</div><div class="text-slate-400">3L → 0.25%; 2W → 0.50%</div></div>
-        <div class="glass-panel p-2.5"><div class="text-emerald-300 font-bold">RULE 2.1 LOCK</div><div class="text-slate-400">+1% sets +0.5% floor</div></div>
-        <div class="glass-panel p-2.5"><div class="text-purple-300 font-bold">MAX 3 SETUPS</div><div class="text-slate-400">Locks after 3 daily trades</div></div>
-        <div class="glass-panel p-2.5"><div class="text-rose-300 font-bold">RULE 2.2 JAM</div><div class="text-slate-400">-2% shuts down panel</div></div>
-    </footer>
 
 <script>
 function renderTradingView(tvInterval) {
     const el = document.getElementById('tv_clean_chart');
-    if (!el) return;
     el.innerHTML = '';
-    if (typeof TradingView !== 'undefined' && TradingView.widget) {
-        new TradingView.widget({
-            autosize: true, symbol: 'PEPPERSTONE:XAUUSD', interval: tvInterval,
-            timezone: 'Asia/Kuala_Lumpur', theme: 'dark', style: '1', locale: 'en',
-            backgroundColor: '#0d1117', gridColor: 'rgba(255, 255, 255, 0.04)',
-            hide_top_toolbar: true, hide_side_toolbar: false, hide_legend: false,
-            allow_symbol_change: false, save_image: true, withdateranges: true,
-            container_id: 'tv_clean_chart'
-        });
-    }
+    if (typeof TradingView === 'undefined') return;
+    new TradingView.widget({
+        autosize: true,
+        symbol: "PEPPERSTONE:XAUUSD",
+        interval: tvInterval,
+        timezone: "Asia/Kuala_Lumpur",
+        theme: "dark",
+        style: "1",
+        locale: "en",
+        backgroundColor: "#0d1117",
+        gridColor: "rgba(255, 255, 255, 0.04)",
+        hide_top_toolbar: true,
+        hide_side_toolbar: false,
+        hide_legend: false,
+        allow_symbol_change: false,
+        save_image: true,
+        withdateranges: true,
+        container_id: "tv_clean_chart"
+    });
 }
-renderTradingView('60');
-
+renderTradingView("60");
 setInterval(() => {
-    const now = new Date();
-    document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' });
+    document.getElementById('mytClock').textContent =
+        new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' });
 }, 1000);
 
-function setPanePreset(mode) {
-    const tv = document.getElementById('tvPaneBox');
-    const chop = document.getElementById('chopPaneBox');
-    const mts = document.getElementById('mtsPaneBox');
-    if (mode === 'candles') { tv.style.height = '490px'; chop.style.height = '55px'; mts.style.height = '55px'; }
-    else if (mode === 'indicators') { tv.style.height = '200px'; chop.style.height = '185px'; mts.style.height = '215px'; }
-    else { tv.style.height = '300px'; chop.style.height = '85px'; mts.style.height = '95px'; }
-    chopChart.resize();
-    mtsChart.resize();
-}
-
-function startDrag(e, topId, botId, barId) {
+function startSplitDrag(e, topId, botId, barId) {
     e.preventDefault();
     document.body.classList.add('is-dragging');
     const barEl = document.getElementById(barId);
-    if (barEl) barEl.classList.add('active-drag');
+    barEl.classList.add('active-drag');
     const topEl = document.getElementById(topId);
     const botEl = document.getElementById(botId);
     const startY = e.touches ? e.touches[0].clientY : e.clientY;
-    const startTopH = topEl.offsetHeight, startBotH = botEl.offsetHeight;
+    const startTopH = topEl.offsetHeight;
+    const total = startTopH + botEl.offsetHeight;
     function onMove(ev) {
         const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
-        const total = startTopH + startBotH;
         const newTop = Math.max(45, Math.min(total - 45, startTopH + (curY - startY)));
         topEl.style.height = newTop + 'px';
         botEl.style.height = (total - newTop) + 'px';
-        chopChart.resize();
-        mtsChart.resize();
+        chopChart.resize(); mtsChart.resize();
     }
     function onEnd() {
         document.body.classList.remove('is-dragging');
-        if (barEl) barEl.classList.remove('active-drag');
+        barEl.classList.remove('active-drag');
         window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
         window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
     }
@@ -489,33 +402,114 @@ function startDrag(e, topId, botId, barId) {
     window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
 }
 
-let liveBars = [];
-let goldSocket = null;
+function startSingleDrag(e, boxId, barId) {
+    e.preventDefault();
+    document.body.classList.add('is-dragging');
+    const barEl = document.getElementById(barId);
+    barEl.classList.add('active-drag');
+    const boxEl = document.getElementById(boxId);
+    const startY = e.touches ? e.touches[0].clientY : e.clientY;
+    const startH = boxEl.offsetHeight;
+    function onMove(ev) {
+        const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        boxEl.style.height = Math.max(55, Math.min(480, startH + (curY - startY))) + 'px';
+        mtsChart.resize();
+    }
+    function onEnd() {
+        document.body.classList.remove('is-dragging');
+        barEl.classList.remove('active-drag');
+        window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
+        window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
+    }
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
+}
 
+let barWindowCount = 95, chopYRange = null, mtsYRange = null;
+function setBarZoom(val) {
+    barWindowCount = parseInt(val, 10);
+    document.getElementById('barZoomVal').textContent = barWindowCount;
+    if (liveBars.length >= 60) runPineMathOnBars(liveBars);
+}
+function handleWheelZoom(e) {
+    e.preventDefault();
+    const next = Math.max(30, Math.min(240, barWindowCount + (e.deltaY > 0 ? 12 : -12)));
+    document.getElementById('barZoomSlider').value = next;
+    setBarZoom(next);
+}
+function startYAxisDrag(e, which) {
+    e.preventDefault();
+    document.body.classList.add('is-dragging');
+    const chart = which === 'chop' ? chopChart : mtsChart;
+    const mid = (chart.scales.y.min + chart.scales.y.max) / 2.0;
+    const halfSpan = Math.max(1.0, (chart.scales.y.max - chart.scales.y.min) / 2.0);
+    const startY = e.touches ? e.touches[0].clientY : e.clientY;
+    function onMove(ev) {
+        const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        const newHalf = halfSpan * Math.max(0.15, Math.min(5.0, Math.exp((curY - startY) * 0.012)));
+        const rangeObj = { min: mid - newHalf, max: mid + newHalf };
+        if (which === 'chop') { chopYRange = rangeObj; document.getElementById('chopScaleMode').textContent = '[MANUAL]'; }
+        else { mtsYRange = rangeObj; document.getElementById('mtsScaleMode').textContent = '[MANUAL]'; }
+        applyCustomScales();
+    }
+    function onEnd() {
+        document.body.classList.remove('is-dragging');
+        window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
+        window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
+    }
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
+}
+function resetYAxis(which) {
+    if (which === 'chop') { chopYRange = null; document.getElementById('chopScaleMode').textContent = '[AUTO]'; }
+    else { mtsYRange = null; document.getElementById('mtsScaleMode').textContent = '[AUTO]'; }
+    applyCustomScales();
+}
+function applyCustomScales() {
+    if (chopYRange) { chopChart.options.scales.y.min = chopYRange.min; chopChart.options.scales.y.max = chopYRange.max; }
+    else { delete chopChart.options.scales.y.min; delete chopChart.options.scales.y.max; }
+    chopChart.update('none');
+    if (mtsYRange) { mtsChart.options.scales.y.min = mtsYRange.min; mtsChart.options.scales.y.max = mtsYRange.max; }
+    else { delete mtsChart.options.scales.y.min; delete mtsChart.options.scales.y.max; }
+    mtsChart.update('none');
+}
+function resetAllScales() {
+    document.getElementById('tvPaneBox').style.height = '370px';
+    document.getElementById('chopPaneBox').style.height = '105px';
+    document.getElementById('mtsPaneBox').style.height = '130px';
+    resetYAxis('chop'); resetYAxis('mts');
+    document.getElementById('barZoomSlider').value = 95;
+    setBarZoom(95);
+    chopChart.resize(); mtsChart.resize();
+}
+
+let liveBars = [], goldSocket = null, currentTf = '1h';
 const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
     type: 'line',
     data: {
         labels: [],
         datasets: [
-            { data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.15, pointRadius: 0 },
-            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [3, 3], pointRadius: 0 },
-            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [3, 3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            { data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 },
+            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [4, 4], pointRadius: 0 },
+            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [4, 4], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
-        scales: { x: { display: false }, y: { position: 'right', grace: '12%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } } }
+        scales: {
+            x: { display: false },
+            y: { position: 'right', grace: '12%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } }
+        }
     }
 });
-
 const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
     type: 'line',
     data: {
         labels: [],
         datasets: [
-            { data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
-            { data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
-            { data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.25, pointRadius: 0 }
+            { data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.22, pointRadius: 0 },
+            { data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.22, pointRadius: 0 },
+            { data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.22, pointRadius: 0 }
         ]
     },
     options: {
@@ -528,8 +522,7 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
 });
 
 function rmaJS(arr, len) {
-    const out = [arr[0]];
-    const a = 1.0 / len;
+    const out = [arr[0]], a = 1.0 / len;
     for (let i = 1; i < arr.length; i++) out.push(a * arr[i] + (1 - a) * out[i - 1]);
     return out;
 }
@@ -543,18 +536,17 @@ function smaJS(arr, len) {
     return out;
 }
 function sampleVar(vals) {
+    if (!vals.length) return 0;
     const m = vals.reduce((a, b) => a + b, 0) / vals.length;
     return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
 }
-
 function runPineMathOnBars(bars) {
     if (!bars || bars.length < 60) return;
     const n = bars.length;
     const high = bars.map(b => b.h), low = bars.map(b => b.l), close = bars.map(b => b.c), times = bars.map(b => b.t);
-    const tr = [high[0] - low[0]];
-    for (let i = 1; i < n; i++) tr.push(Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1])));
-    const plusDM = [0], minusDM = [0];
+    const tr = [high[0] - low[0]], plusDM = [], minusDM = [];
     for (let i = 1; i < n; i++) {
+        tr.push(Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1])));
         const up = high[i] - high[i - 1], dn = low[i - 1] - low[i];
         plusDM.push((up > dn && up > 0) ? up : 0);
         minusDM.push((dn > up && dn > 0) ? dn : 0);
@@ -565,26 +557,22 @@ function runPineMathOnBars(bars) {
     const dx = diPlus.map((p, i) => (p + diMinus[i]) ? (100 * Math.abs(p - diMinus[i]) / (p + diMinus[i])) : 0);
     const adx = rmaJS(dx, 14);
     const rawAtr = rmaJS(tr, 14), atrAvg = smaJS(rawAtr, 50);
-    const ratioMult = atrAvg[n - 1] ? rawAtr[n - 1] / atrAvg[n - 1] : 1.0;
-    const multAtr = ratioMult * rawAtr[n - 1];
-
+    const ratioMult = atrAvg.at(-1) ? rawAtr.at(-1) / atrAvg.at(-1) : 1.0;
+    const multAtr = ratioMult * rawAtr.at(-1);
     const logR1 = [], logRq = [];
     for (let i = 1; i < n; i++) logR1.push(Math.log(close[i] / close[i - 1]));
     for (let i = 5; i < n; i++) logRq.push(Math.log(close[i] / close[i - 5]));
     const var1 = sampleVar(logR1.slice(-50)), varq = sampleVar(logRq.slice(-50));
     const vr = var1 > 0 ? (varq / (var1 * 5.0)) : 1.0;
-
-    const priceChg = Math.abs(close[n - 1] - close[n - 11]);
+    const priceChg = Math.abs(close.at(-1) - close.at(-11));
     let volSum = 0;
     for (let i = n - 10; i < n; i++) volSum += Math.abs(close[i] - close[i - 1]);
     const er = volSum > 0 ? (priceChg / volSum) : 0;
-
     const diffS = [], diffL = [];
     for (let i = 2; i < n; i++) diffS.push(close[i] - close[i - 2]);
     for (let i = 10; i < n; i++) diffL.push(close[i] - close[i - 10]);
     const stdS = Math.sqrt(sampleVar(diffS.slice(-50))), stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
     const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
-
     function calcChop(len) {
         const out = new Array(n).fill(50);
         for (let i = len; i < n; i++) {
@@ -598,32 +586,29 @@ function runPineMathOnBars(bars) {
         }
         return out;
     }
-    const chop12 = calcChop(12), chop14 = calcChop(14), tail = 90, tLabels = times.slice(-tail);
-
-    chopChart.data.labels = tLabels;
+    const chop12 = calcChop(12), chop14 = calcChop(14);
+    const tail = Math.min(barWindowCount, n);
+    chopChart.data.labels = times.slice(-tail);
     chopChart.data.datasets[0].data = chop12.slice(-tail).map(v => +v.toFixed(2));
-    chopChart.data.datasets[1].data = Array(tail).fill(61.8);
-    chopChart.data.datasets[2].data = Array(tail).fill(38.2);
+    chopChart.data.datasets[1].data = new Array(tail).fill(61.8);
+    chopChart.data.datasets[2].data = new Array(tail).fill(38.2);
     chopChart.update('none');
-
-    mtsChart.data.labels = tLabels;
+    mtsChart.data.labels = times.slice(-tail);
     mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.update('none');
 
-    const adxNow = adx[n - 1], adxSlope = adx[n - 1] - adx[n - 2];
-    const diPNow = diPlus[n - 1], diMNow = diMinus[n - 1];
-    const c12Now = chop12[n - 1], c14Now = chop14[n - 1];
-
+    const adxNow = adx.at(-1), adxSlope = adx.at(-1) - adx.at(-2), diPNow = diPlus.at(-1), diMNow = diMinus.at(-1), c12Now = chop12.at(-1), c14Now = chop14.at(-1);
     document.getElementById('p1ChopVal').textContent = c12Now.toFixed(2);
+    document.getElementById('p1ChopPill').textContent = c12Now.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12Now >= 61.8 ? '(Choppy)' : (c12Now <= 38.2 ? '(Trending)' : '(Transition)');
-    document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${c14Now.toFixed(2)}`;
-    document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
+    document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr.at(-1).toFixed(2)} ${ratioMult.toFixed(2)} ${multAtr.toFixed(2)} ${er.toFixed(2)} ${c14Now.toFixed(2)}`;
+    document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ above DI-' : 'Bearish Cross: DI- above DI+';
     document.getElementById('tblAdx').textContent = `ADX ${adxNow.toFixed(1)} | ${adxSlope > 0 ? 'Rising' : 'Falling'} | ${adxNow > 25 ? 'Strong' : 'Weak'}`;
     document.getElementById('tblDi').textContent = `DI+ ${diPNow.toFixed(1)} | DI- ${diMNow.toFixed(1)}`;
     document.getElementById('tblSlope').textContent = `Slope ${adxSlope.toFixed(3)} ${adxSlope >= 0 ? '↑' : '↓'}`;
-    document.getElementById('tblAtr').textContent = `ATR 14: ${rawAtr[n - 1].toFixed(2)}`;
+    document.getElementById('tblAtr').textContent = `ATR 14: ${rawAtr.at(-1).toFixed(2)}`;
     document.getElementById('tblRatio').textContent = `Ratio: ${ratioMult.toFixed(2)}x`;
     document.getElementById('tblMult').textContent = `Mult: ${multAtr.toFixed(2)}`;
     document.getElementById('tblVrVal').textContent = `VR ${vr.toFixed(2)}`;
@@ -636,138 +621,102 @@ function runPineMathOnBars(bars) {
 }
 
 async function connectLiveGoldStream(tf) {
-    if (goldSocket) {
-        try { goldSocket.close(); } catch (e) {}
-        goldSocket = null;
-    }
+    currentTf = tf;
+    if (goldSocket) { try { goldSocket.close(); } catch (e) {} goldSocket = null; }
     const badge = document.getElementById('wsStatusBadge');
-    badge.textContent = `● LOADING ${tf.toUpperCase()}...`;
+    badge.textContent = `LOADING ${tf.toUpperCase()}...`;
     badge.className = 'text-[9px] font-mono-tech text-amber-300 font-bold';
     try {
         const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=500`);
         const klines = await res.json();
-        liveBars = klines.map(k => {
-            const d = new Date(k[0]);
-            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            return { openTime: k[0], t: tStr, h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]) };
-        });
+        liveBars = klines.map(k => ({
+            openTime: k[0],
+            t: new Date(k[0]).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }),
+            h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4])
+        }));
         runPineMathOnBars(liveBars);
         goldSocket = new WebSocket(`wss://stream.binance.com:9443/ws/paxgusdt@kline_${tf}`);
-        goldSocket.onopen = () => {
-            badge.textContent = `● LIVE WS (${tf.toUpperCase()})`;
-            badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
-        };
+        goldSocket.onopen = () => { badge.textContent = `LIVE WS (${tf.toUpperCase()})`; badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold'; };
         goldSocket.onmessage = (event) => {
             const msg = JSON.parse(event.data);
             if (!msg.k || liveBars.length < 60) return;
             const k = msg.k;
-            const d = new Date(k.t);
-            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            const barObj = { openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) };
-            if (liveBars[liveBars.length - 1].openTime === k.t) liveBars[liveBars.length - 1] = barObj;
+            const barObj = {
+                openTime: k.t,
+                t: new Date(k.t).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }),
+                h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c)
+            };
+            if (liveBars.at(-1).openTime === k.t) liveBars[liveBars.length - 1] = barObj;
             else { liveBars.push(barObj); if (liveBars.length > 500) liveBars.shift(); }
             runPineMathOnBars(liveBars);
             document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
             document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
         };
     } catch (err) {
-        badge.textContent = '○ STREAM RETRYING...';
-        setTimeout(() => connectLiveGoldStream(tf), 3000);
+        badge.textContent = 'STREAM RETRYING...';
+        setTimeout(() => connectLiveGoldStream(currentTf), 3000);
     }
 }
-
 function changeTimeframe(streamTf, tvTf) {
     ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {
         const btn = document.getElementById('tfBtn' + id);
-        if (btn) {
-            btn.className = id === streamTf
-                ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
-                : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
-        }
+        if (!btn) return;
+        btn.className = id === streamTf
+            ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
+            : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
     });
     renderTradingView(tvTf);
     connectLiveGoldStream(streamTf);
 }
-
-connectLiveGoldStream('1m');
+connectLiveGoldStream('1h');
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
     data: {
         labels: ['07:36','07:37','07:38','07:39','07:40','07:41','07:42'],
-        datasets: [{
-            label: 'XAUUSD M1', data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34],
-            borderColor: '#00f0ff', backgroundColor: 'rgba(0, 240, 255, 0.12)',
-            borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2
-        }]
+        datasets: [{ label: 'XAUUSD M1', data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34], borderColor: '#00f0ff', backgroundColor: 'rgba(0, 240, 255, 0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2 }]
     },
-    options: {
-        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-        scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } },
-            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } }
-        }
-    }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
 });
 
 const COMM_PER_LOT = 8.88, PIP_VALUE = 100.0;
-const INITIAL_STATE = () => ({
-    baseline: 100000.00, milestoneBase: 100000.00, balance: 101044.20,
-    peakEquity: 101044.20, dailyPnl: 1044.20, riskModePct: 0.50,
-    winStreak: 1, lossStreak: 0, dailyTrades: 1, bulletsLeft: 3,
-    profitLocked: true, halted: false, jamReason: '', stopPts: 3,
-    ledger: [{
-        id: 1, date: '2026-12-28', gross: 1062.85, fees: -18.65, net: 1044.20,
-        bal: 101044.20, peak: 101044.20, daily: 1044.20, riskDollar: 500.00,
-        alert: '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'
-    }]
-});
+const INITIAL_STATE = {
+    baseline: 100000.00, milestoneBase: 100000.00, balance: 101044.20, peakEquity: 101044.20,
+    dailyPnl: 1044.20, riskModePct: 0.50, winStreak: 1, lossStreak: 0, dailyTrades: 1,
+    bulletsLeft: 3, profitLocked: true, halted: false, jamReason: '', stopPts: 3,
+    ledger: [{ id: 1, date: '2026-12-28', gross: 1062.85, fees: -18.65, net: 1044.20, bal: 101044.20, peak: 101044.20, daily: 1044.20, riskDollar: 500.00, alert: 'PROFIT LOCK: Target Hit.' }]
+};
+let state = JSON.parse(JSON.stringify(INITIAL_STATE));
 
-let state = INITIAL_STATE();
-
-function fmt(n) {
-    const sign = n < 0 ? '-' : '';
-    return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function calcLots(riskDollar, distPts) {
-    if (riskDollar <= 0) return 0;
-    return Math.floor((riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT)) * 100) / 100;
-}
-function syncStop(val) {
-    state.stopPts = parseInt(val, 10);
-    document.getElementById('simStopPts').value = val;
-    document.getElementById('defStopSelect').value = val;
-    recalculateAll();
-}
+function fmt(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function calcLots(riskDollar, distPts) { return riskDollar <= 0 ? 0 : Math.floor((riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT)) * 100) / 100; }
+function syncStop(val) { state.stopPts = parseInt(val, 10); document.getElementById('simStopPts').value = val; document.getElementById('defStopSelect').value = val; recalculateAll(); }
 
 function recalculateAll() {
-    const tierStep = 5000, activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
+    const activeTierBase = Math.floor(state.balance / 5000) * 5000;
     const bracketCap50 = Math.max(500, activeTierBase * 0.005);
     const nextRiskDollar = state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50;
     const nextRiskPctActual = (nextRiskDollar / state.balance) * 100;
-    const bankedProfit = state.balance - state.baseline;
     const floor50 = state.profitLocked && state.dailyPnl > 0 ? state.dailyPnl * 0.50 : 0;
     const profitAllowance = state.profitLocked && state.dailyPnl > 0 ? state.dailyPnl - floor50 : 0;
-    const lowBufferTrigger = profitAllowance * 0.25;
 
     document.getElementById('topEquity').textContent = fmt(state.balance);
-    const topDaily = document.getElementById('topDailyPnl');
-    topDaily.textContent = (state.dailyPnl >= 0 ? '+' : '') + fmt(state.dailyPnl);
-    topDaily.className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+    document.getElementById('topDailyPnl').textContent = (state.dailyPnl >= 0 ? '+' : '') + fmt(state.dailyPnl);
+    document.getElementById('topDailyPnl').className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
     document.getElementById('topNextRisk').textContent = `${fmt(nextRiskDollar)} (${nextRiskPctActual.toFixed(2)}%)`;
 
     document.getElementById('p2Base').textContent = fmt(state.baseline);
     document.getElementById('p2CurEq').textContent = fmt(state.balance);
     document.getElementById('p2PeakEq').textContent = fmt(state.peakEquity);
-    document.getElementById('p2Banked').textContent = fmt(bankedProfit);
+    document.getElementById('p2Banked').textContent = fmt(state.balance - state.baseline);
     document.getElementById('p2Floor').textContent = fmt(floor50);
     document.getElementById('p2Allowance').textContent = fmt(profitAllowance);
     document.getElementById('p2BracketCap').textContent = fmt(bracketCap50);
-    document.getElementById('p2LowTrigger').textContent = fmt(lowBufferTrigger);
-    document.getElementById('p4Bal').textContent = fmt(state.balance);
+    document.getElementById('p2LowTrigger').textContent = fmt(profitAllowance * 0.25);
 
     const distances = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     const r025 = state.balance * 0.0025, r050 = state.balance * 0.0050, r100 = state.balance * 0.0100;
+    document.getElementById('p4Bal').textContent = fmt(state.balance);
     document.getElementById('list025').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-amber-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r025, d).toFixed(2)}</span></div>`).join('');
     document.getElementById('list050').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-cyan-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r050, d).toFixed(2)}</span></div>`).join('');
     document.getElementById('list100').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-purple-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r100, d).toFixed(2)}</span></div>`).join('');
@@ -784,7 +733,6 @@ function recalculateAll() {
 
     const b1Cash = profitAllowance * 0.25, b2Cash = profitAllowance * 0.25, b3Cash = profitAllowance * 0.50;
     const b1Lot = calcLots(b1Cash, state.stopPts), b2Lot = calcLots(b2Cash, state.stopPts), b3Lot = calcLots(b3Cash, state.stopPts);
-
     document.getElementById('defHeader').textContent = `${state.stopPts} POINT STOP // BULLETS LEFT: ${state.bulletsLeft}`;
     document.getElementById('defDistLabel').textContent = `${state.stopPts} pts`;
     document.getElementById('b1Dollar').textContent = fmt(b1Cash); document.getElementById('b1Lots').textContent = `${b1Lot.toFixed(2)} lots`;
@@ -793,47 +741,40 @@ function recalculateAll() {
     document.getElementById('defGrossGain').textContent = fmt(state.dailyPnl);
     document.getElementById('defRetFloor').textContent = fmt(floor50);
     document.getElementById('defAvailBuf').textContent = fmt(profitAllowance);
-
-    const activeLot = state.profitLocked ? b1Lot : calcLots(nextRiskDollar, state.stopPts);
-    document.getElementById('mt5AutoLots').textContent = activeLot.toFixed(2);
-
+    document.getElementById('mt5AutoLots').textContent = (state.profitLocked ? b1Lot : calcLots(nextRiskDollar, state.stopPts)).toFixed(2);
     document.getElementById('miniStopGrid').innerHTML = distances.map(d => {
         const active = d === state.stopPts ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold' : 'border-slate-800 bg-slate-950/70 text-slate-400';
         return `<button onclick="syncStop(${d})" class="border rounded py-1 text-center ${active}"><span class="block">${d}pt</span><span class="text-[7.5px] text-purple-300">${calcLots(b1Cash, d).toFixed(2)}</span></button>`;
     }).join('');
+    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => `
+        <tr>
+            <td>#${row.id}</td><td>${row.date}</td><td class="text-right">${fmt(row.gross)}</td><td class="text-right">${fmt(row.fees)}</td>
+            <td class="text-right ${row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}">${fmt(row.net)}</td>
+            <td class="text-right">${fmt(row.bal)}</td><td class="text-right">${fmt(row.peak)}</td>
+            <td class="text-right ${row.daily >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmt(row.daily)}</td>
+            <td class="text-right">${fmt(row.riskDollar)}</td><td class="pl-2">${row.alert}</td>
+        </tr>`).join('');
 
-    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
-        const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
-        return `<tr><td class="py-1 pr-2">#${row.id}</td><td class="py-1 pr-2 text-slate-400">${row.date}</td><td class="py-1 pr-2">${fmt(row.gross)}</td><td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td><td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td><td class="py-1 pr-2">${fmt(row.bal)}</td><td class="py-1 pr-2">${fmt(row.peak)}</td><td class="py-1 pr-2">${fmt(row.daily)}</td><td class="py-1 pr-2">${fmt(row.riskDollar)}</td><td class="py-1 text-slate-300">${row.alert}</td></tr>`;
-    }).join('');
-
-    const jamOverlay = document.getElementById('mt5JamOverlay'), defJamOverlay = document.getElementById('defenseJamOverlay');
-    const topBadge = document.getElementById('globalModeBadge'), p2Badge = document.getElementById('p2PassBadge');
-    const btnBuy = document.getElementById('btnMt5Buy'), btnSell = document.getElementById('btnMt5Sell'), btnSim = document.getElementById('simExecBtn');
-
-    if (state.halted) {
-        jamOverlay.classList.remove('hidden'); defJamOverlay.classList.remove('hidden');
+    const jammed = state.halted;
+    document.getElementById('mt5JamOverlay').classList.toggle('hidden', !jammed);
+    document.getElementById('defenseJamOverlay').classList.toggle('hidden', !jammed);
+    document.getElementById('btnMt5Buy').disabled = jammed;
+    document.getElementById('btnMt5Sell').disabled = jammed;
+    document.getElementById('simExecBtn').disabled = jammed;
+    document.getElementById('simExecBtn').classList.toggle('opacity-40', jammed);
+    if (jammed) {
         document.getElementById('jamReasonText').textContent = state.jamReason;
-        topBadge.textContent = '⛔ SYSTEM JAMMED // HALTED';
-        topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-rose-600/30 border border-rose-500 text-rose-300 font-bold animate-pulse';
-        p2Badge.textContent = 'HALTED'; p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-500 text-rose-300 font-bold';
-        document.getElementById('mt5GateStatus').textContent = 'JAMMED (LOCKED)'; document.getElementById('mt5GateStatus').className = 'text-rose-400 font-bold';
-        document.getElementById('p4SysHeadline').textContent = '⛔ CIRCUIT BREAKER TRIGGERED'; document.getElementById('p4SysSub').textContent = state.jamReason;
-        btnBuy.disabled = true; btnSell.disabled = true; btnSim.disabled = true; btnSim.classList.add('opacity-40', 'pointer-events-none');
+        document.getElementById('globalModeBadge').textContent = 'SYSTEM JAMMED // HALTED';
+        document.getElementById('p2PassBadge').textContent = 'HALTED';
+        document.getElementById('mt5GateStatus').textContent = 'JAMMED (LOCKED)';
+        document.getElementById('p4SysHeadline').textContent = 'CIRCUIT BREAKER TRIGGERED';
+        document.getElementById('p4SysSub').textContent = state.jamReason;
     } else {
-        jamOverlay.classList.add('hidden'); defJamOverlay.classList.add('hidden');
-        btnBuy.disabled = false; btnSell.disabled = false; btnSim.disabled = false; btnSim.classList.remove('opacity-40', 'pointer-events-none');
-        document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)'; document.getElementById('mt5GateStatus').className = 'text-emerald-400';
-        p2Badge.textContent = 'PASS'; p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
-        if (state.profitLocked) {
-            topBadge.textContent = '💡 PROFIT LOCK: TARGET HIT';
-            topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
-            document.getElementById('p4SysHeadline').textContent = '💡 PROFIT LOCK: Target Hit'; document.getElementById('p4SysSub').textContent = '✅ +1% Target Reached! ➡️ 💠 Defense Telemetry';
-        } else {
-            topBadge.textContent = `STANDARD (${state.riskModePct.toFixed(2)}% RISK)`;
-            topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold';
-            document.getElementById('p4SysHeadline').textContent = 'STANDARD OPERATIONS'; document.getElementById('p4SysSub').textContent = `Sizing at ${state.riskModePct.toFixed(2)}% bracket cap.`;
-        }
+        document.getElementById('p2PassBadge').textContent = 'PASS';
+        document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)';
+        document.getElementById('globalModeBadge').textContent = state.profitLocked ? 'PROFIT LOCK: TARGET HIT' : `STANDARD (${state.riskModePct.toFixed(2)}% RISK)`;
+        document.getElementById('p4SysHeadline').textContent = state.profitLocked ? 'PROFIT LOCK: Target Hit' : 'STANDARD OPERATIONS';
+        document.getElementById('p4SysSub').textContent = state.profitLocked ? '+1% Target Reached! Defense Telemetry active.' : `Sizing at ${state.riskModePct.toFixed(2)}% bracket cap.`;
     }
 }
 
@@ -847,45 +788,32 @@ function resolveMt5Trade() {
     const fees = -(lots * COMM_PER_LOT);
     const gross = outcomeVal === 'breaker' ? -(state.milestoneBase * 0.02) - state.dailyPnl - fees : riskDollar * parseFloat(outcomeVal);
     const net = gross + fees;
-
     state.balance += net; state.dailyPnl += net;
     if (state.balance > state.peakEquity) state.peakEquity = state.balance;
     state.dailyTrades += 1;
     if (state.profitLocked && state.bulletsLeft > 0) state.bulletsLeft -= 1;
 
     let alertText = 'STANDARD OPERATIONS';
-    if (net > 0) {
-        state.winStreak += 1; state.lossStreak = 0;
-        if (state.riskModePct === 0.25 && state.winStreak >= 2) { state.riskModePct = 0.50; alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk'; }
-    } else if (net < 0) {
-        state.lossStreak += 1; state.winStreak = 0;
-        if (state.lossStreak >= 3 || state.balance < state.baseline) { state.riskModePct = 0.25; alertText = 'RULE 1.2: Scaled Down to 0.25% Risk'; }
-    } else {
-        alertText = 'RULE 3.3: Breakeven Streak Freeze';
-    }
+    if (net > 0) { state.winStreak += 1; state.lossStreak = 0; if (state.riskModePct === 0.25 && state.winStreak >= 2) { state.riskModePct = 0.50; alertText = 'RULE 1.3: Restored 0.50% Risk'; } }
+    else if (net < 0) { state.lossStreak += 1; state.winStreak = 0; if (state.lossStreak >= 3 || state.balance < state.baseline) { state.riskModePct = 0.25; alertText = 'RULE 1.2: Scaled to 0.25% Risk'; } }
+    else alertText = 'RULE 3.3: Breakeven';
 
     const target1Pct = state.milestoneBase * 0.01, trailFloor = state.milestoneBase * 0.005;
-    if (!state.profitLocked && state.dailyPnl >= target1Pct) { state.profitLocked = true; alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'; }
-    else if (state.profitLocked && state.dailyPnl <= trailFloor) { state.halted = true; state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.'; alertText = '⛔ RULE 2.1: Trailing Floor Hit -> Terminal Jammed'; }
-    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) { state.halted = true; state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.'; alertText = '⛔ RULE 2.2: -2% Daily Breaker -> Terminal Jammed'; }
+    if (!state.profitLocked && state.dailyPnl >= target1Pct) { state.profitLocked = true; alertText = 'PROFIT LOCK: Target Hit.'; }
+    else if (state.profitLocked && state.dailyPnl <= trailFloor) { state.halted = true; state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%).'; alertText = 'RULE 2.1: Terminal Jammed'; }
+    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) { state.halted = true; state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT.'; alertText = 'RULE 2.2: Terminal Jammed'; }
     const maxTrades = state.riskModePct === 0.25 ? 6 : 3;
-    if (!state.halted && state.dailyTrades >= maxTrades) { state.halted = true; state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`; alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`; }
+    if (!state.halted && state.dailyTrades >= maxTrades) { state.halted = true; state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED.`; alertText = 'MAX CAP: Terminal Jammed'; }
 
-    const nextId = state.ledger.length > 0 ? state.ledger[0].id + 1 : 1;
-    const dateStr = new Date().toISOString().substring(0, 10);
-    state.ledger.unshift({ id: nextId, date: dateStr, gross, fees, net, bal: state.balance, peak: state.peakEquity, daily: state.dailyPnl, riskDollar, alert: alertText });
+    state.ledger.unshift({ id: state.ledger.length + 1, date: new Date().toISOString().substring(0, 10), gross, fees, net, bal: state.balance, peak: state.peakEquity, daily: state.dailyPnl, riskDollar, alert: alertText });
     recalculateAll();
 }
 
-function resetState() {
-    state = INITIAL_STATE();
-    recalculateAll();
-}
-
+function resetState() { state = JSON.parse(JSON.stringify(INITIAL_STATE)); recalculateAll(); }
 recalculateAll();
 </script>
 </body>
 </html>
 """
 
-components.html(dashboard_html, height=1460, scrolling=True)
+components.html(dashboard_html, height=1480, scrolling=True)
