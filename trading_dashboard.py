@@ -1,3 +1,5 @@
+import json
+import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -21,6 +23,74 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
+
+
+def _get_secret(key: str, default: str = "") -> str:
+  try:
+    return str(st.secrets.get(key, default) or default)
+  except Exception:
+    return default
+
+
+# --- FETCH LIVE MT5 STATE FROM SUPABASE ---
+SUPABASE_URL = _get_secret("SUPABASE_URL").rstrip("/")
+SUPABASE_KEY = _get_secret("SUPABASE_KEY")
+
+live_state_json = "null"
+is_live_connected = "false"
+
+if SUPABASE_URL and SUPABASE_KEY:
+  headers = {
+      "apikey": SUPABASE_KEY,
+      "Authorization": f"Bearer {SUPABASE_KEY}",
+  }
+  try:
+    s_res = requests.get(
+        f"{SUPABASE_URL}/rest/v1/mt5_state?id=eq.1", headers=headers, timeout=4
+    )
+    d_res = requests.get(
+        f"{SUPABASE_URL}/rest/v1/mt5_deals?order=ticket.desc&limit=10",
+        headers=headers,
+        timeout=4,
+    )
+    if s_res.status_code == 200 and len(s_res.json()) > 0:
+      s_row = s_res.json()[0]
+      d_rows = d_res.json() if d_res.status_code == 200 else []
+      mapped_ledger = [
+          {
+              "id": r["ticket"],
+              "date": r["deal_time"],
+              "gross": float(r["gross_pnl"]),
+              "fees": float(r["fees"]),
+              "net": float(r["net_pnl"]),
+              "bal": float(r["balance_after"]),
+              "daily": float(r["daily_pnl_after"]),
+              "riskDollar": float(r["risk_dollar"]),
+              "riskPct": float(r["risk_pct"]),
+              "alert": r["system_alert"],
+          }
+          for r in d_rows
+      ]
+      live_state_json = json.dumps({
+          "baseline": float(s_row["baseline"]),
+          "milestoneBase": float(s_row["milestone_base"]),
+          "balance": float(s_row["balance"]),
+          "peakEquity": float(s_row["peak_equity"]),
+          "dailyPnl": float(s_row["daily_pnl"]),
+          "riskModePct": float(s_row["risk_mode_pct"]),
+          "winStreak": int(s_row["win_streak"]),
+          "lossStreak": int(s_row["loss_streak"]),
+          "dailyTrades": int(s_row["daily_trades"]),
+          "bulletsLeft": int(s_row["bullets_left"]),
+          "profitLocked": bool(s_row["profit_locked"]),
+          "halted": bool(s_row["halted"]),
+          "jamReason": s_row["jam_reason"] or "",
+          "stopPts": 3,
+          "ledger": mapped_ledger,
+      })
+      is_live_connected = "true"
+  except Exception:
+    pass
 
 dashboard_html = """<!DOCTYPE html>
 <html lang="en">
@@ -101,21 +171,22 @@ dashboard_html = """<!DOCTYPE html>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
-                        <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
+                        <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">STANDARD (0.50% RISK)</span>
+                        <span id="supabaseLinkBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">● SUPABASE SYNC</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: CANDLES + MTS-ALL + CHOP(12) • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: CANDLES + MTS-ALL + CHOP(12) • PANELS 2–6: LIVE MT5 FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-4">
                 <div>
                     <div class="text-[9px] font-mono-tech text-slate-500">CURRENT EQUITY</div>
-                    <div id="topEquity" class="font-mono-tech text-xs md:text-sm font-bold text-cyan-400">$102,050.00</div>
+                    <div id="topEquity" class="font-mono-tech text-xs md:text-sm font-bold text-cyan-400">$100,000.00</div>
                 </div>
                 <div class="h-6 w-px bg-slate-800"></div>
                 <div>
                     <div class="text-[9px] font-mono-tech text-slate-500">DAILY PNL</div>
-                    <div id="topDailyPnl" class="font-mono-tech text-xs md:text-sm font-bold text-emerald-400">+$2,050.00</div>
+                    <div id="topDailyPnl" class="font-mono-tech text-xs md:text-sm font-bold text-emerald-400">+$0.00</div>
                 </div>
                 <div class="h-6 w-px bg-slate-800"></div>
                 <div>
@@ -125,36 +196,29 @@ dashboard_html = """<!DOCTYPE html>
                 <div class="h-6 w-px bg-slate-800"></div>
                 <div>
                     <div class="text-[9px] font-mono-tech text-slate-500">NEXT RISK</div>
-                    <div id="topNextRisk" class="font-mono-tech text-xs md:text-sm font-bold text-purple-400">$500.00 (0.49%)</div>
+                    <div id="topNextRisk" class="font-mono-tech text-xs md:text-sm font-bold text-purple-400">$500.00 (0.50%)</div>
                 </div>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 font-mono-tech text-[10px]">
             <div class="flex items-center gap-2 text-slate-400">
-                <span class="text-cyan-400 font-bold">MT5 BRIDGE SIMULATOR:</span>
-                <span>Resolve closed MT5 deal → auto-updates Panels 2, 4, 5 &amp; 6</span>
+                <span class="text-cyan-400 font-bold">AUTO-SYNC CONTROL:</span>
+                <span>Select stop distance to update Panel 4 &amp; Panel 6 lot sizes in real time</span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-                <label class="text-slate-400">Stop:</label>
-                <select id="simStopPts" onchange="syncStop(this.value)" class="bg-slate-900 border border-cyan-500/40 rounded px-1.5 py-0.5 text-cyan-300">
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="text-slate-400">Active Stop:</label>
+                <select id="simStopPts" onchange="syncStop(this.value)" class="bg-slate-900 border border-cyan-500/40 rounded px-2 py-0.5 text-cyan-300 font-bold">
                     <option value="1">1.0 pt</option><option value="2">2.0 pts</option><option value="3" selected>3.0 pts</option>
                     <option value="4">4.0 pts</option><option value="5">5.0 pts</option><option value="6">6.0 pts</option>
                     <option value="8">8.0 pts</option><option value="10">10.0 pts</option>
                 </select>
-                <label class="text-slate-400">Result:</label>
-                <select id="simOutcome" class="bg-slate-900 border border-purple-500/40 rounded px-1.5 py-0.5 text-purple-300">
-                    <option value="2.0">+2.0R (Win)</option><option value="1.0" selected>+1.0R (Win)</option>
-                    <option value="0">0.0R (BE)</option><option value="-1.0">-1.0R (Loss)</option>
-                    <option value="breaker">Force -2.0% Breaker (Jam Test)</option>
-                </select>
-                <button id="simExecBtn" onclick="resolveMt5Trade()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">⚡ RESOLVE MT5 DEAL</button>
-                <button onclick="resetState()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 transition">RESET SESSION</button>
+                <button onclick="window.parent.location.reload()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">↻ SYNC MT5 NOW</button>
             </div>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 (CANDLESTICKS + MTS-ALL + CHOP 12) + PANEL 2 (ACCOUNT MATH) -->
+    <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <section class="glass-panel p-3.5 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-1">
@@ -162,7 +226,7 @@ dashboard_html = """<!DOCTYPE html>
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
                     <span class="text-[9.5px] font-mono-tech text-slate-400">Gold Spot / U.S. Dollar • 1h • Pepperstone</span>
                 </div>
-                <span id="p1OhlcReadout" class="font-mono-tech text-[9.5px] text-emerald-400 font-bold">O 3,635.25 H 3,637.24 L 3,636.04 C 3,636.38</span>
+                <span class="font-mono-tech text-[9.5px] text-emerald-400 font-bold">O 3,635.25 H 3,637.24 L 3,636.04 C 3,636.38</span>
             </div>
 
             <div class="relative w-full h-40 rounded-lg border border-slate-800 bg-[#080c17] overflow-hidden">
@@ -208,27 +272,26 @@ dashboard_html = """<!DOCTYPE html>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-900">
-                        <tr><td class="py-1">BASELINE</td><td class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1 Starting Anchor</td></tr>
-                        <tr><td class="py-1">CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-white">$102,050.00</td><td class="text-right text-slate-400">Live Balance • Dynamic PnL Sum</td></tr>
-                        <tr><td class="py-1">PEAK EQUITY</td><td id="p2PeakEq" class="text-right text-cyan-300">$102,050.00</td><td class="text-right text-slate-400">All-Time High • High Watermark</td></tr>
-                        <tr><td class="py-1">BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$2,050.00</td><td class="text-right text-slate-400">Lifetime Profit • Banked Gains</td></tr>
-                        <tr><td class="py-1">50% PROFIT FLOOR</td><td id="p2Floor" class="text-right text-amber-300">$1,025.00</td><td class="text-right text-slate-400">Locked Hard Floor • Rule 3.1 Protection</td></tr>
-                        <tr><td class="py-1">PROFIT ALLOWANCE</td><td id="p2Allowance" class="text-right text-cyan-300">$1,025.00</td><td class="text-right text-slate-400">Buffer Left • Cash Above Floor</td></tr>
+                        <tr><td class="py-1">BASELINE</td><td id="p2Base" class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1 Starting Anchor</td></tr>
+                        <tr><td class="py-1">CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-white">$100,000.00</td><td class="text-right text-slate-400">Live Balance • Dynamic PnL Sum</td></tr>
+                        <tr><td class="py-1">PEAK EQUITY</td><td id="p2PeakEq" class="text-right text-cyan-300">$100,000.00</td><td class="text-right text-slate-400">All-Time High • High Watermark</td></tr>
+                        <tr><td class="py-1">BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$0.00</td><td class="text-right text-slate-400">Lifetime Profit • Banked Gains</td></tr>
+                        <tr><td class="py-1">50% PROFIT FLOOR</td><td id="p2Floor" class="text-right text-amber-300">$0.00</td><td class="text-right text-slate-400">Locked Hard Floor • Rule 3.1 Protection</td></tr>
+                        <tr><td class="py-1">PROFIT ALLOWANCE</td><td id="p2Allowance" class="text-right text-cyan-300">$0.00</td><td class="text-right text-slate-400">Buffer Left • Cash Above Floor</td></tr>
                         <tr><td class="py-1">ACTIVE BRACKET CAP</td><td id="p2BracketCap" class="text-right text-white">$500.00</td><td class="text-right text-slate-400">Tier Max ($) • Rule 3.4 Tier Lock</td></tr>
-                        <tr><td class="py-1">LOW BUFFER TRIGGER</td><td id="p2LowTrigger" class="text-right text-rose-400">$255.13</td><td class="text-right text-slate-400">Trigger Point • Rule 3.2 Threshold</td></tr>
+                        <tr><td class="py-1">LOW BUFFER TRIGGER</td><td id="p2LowTrigger" class="text-right text-rose-400">$0.00</td><td class="text-right text-slate-400">Trigger Point • Rule 3.2 Threshold</td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
     </div>
 
-    <!-- ROW 2: PANEL 3 (MT5 EXECUTION) + PANEL 4 (RISK TELEMETRY) -->
+    <!-- ROW 2: PANEL 3 + PANEL 4 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <section class="glass-panel lg:col-span-5 p-3.5 relative overflow-hidden flex flex-col gap-2.5">
             <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center backdrop-blur-sm">
                 <div class="text-rose-300 font-orbitron text-xs font-bold mb-1">⛔ SYSTEM JAMMED // CIRCUIT BREAKER ACTIVE</div>
-                <div id="jamReasonText" class="text-[10px] font-mono-tech text-slate-200 mb-3">RULE 2.2 BREACHED</div>
-                <button onclick="resetState()" class="px-3 py-1 rounded bg-rose-500/30 border border-rose-400 text-white font-mono-tech text-[10px] font-bold">SIMULATE NEXT SESSION RESET</button>
+                <div id="jamReasonText" class="text-[10px] font-mono-tech text-slate-200">RULE 2.2 BREACHED</div>
             </div>
             <div class="flex items-center justify-between">
                 <span class="font-orbitron text-xs font-bold text-cyan-300">PANEL 3 // MT5 EXECUTION CHART</span>
@@ -238,30 +301,30 @@ dashboard_html = """<!DOCTYPE html>
                 <div id="mt5CandleChartM1" style="width:100%; height:100%;"></div>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-center">
-                <button id="btnMt5Sell" onclick="resolveMt5Trade()" class="p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 hover:bg-rose-500/25">
-                    <div class="text-[9px] text-rose-300">SELL</div>
+                <div class="p-2 rounded-lg bg-rose-500/15 border border-rose-500/40">
+                    <div class="text-[9px] text-rose-300">MT5 BID</div>
                     <div id="mt5Bid" class="text-sm font-bold text-white">3591.34</div>
-                </button>
-                <div class="p-2 rounded-lg bg-slate-950/80 border border-cyan-500/40 flex flex-col justify-center">
-                    <div class="text-[9px] text-cyan-300">AUTO LOTS</div>
-                    <div id="mt5AutoLots" class="text-sm font-bold text-white">0.83</div>
                 </div>
-                <button id="btnMt5Buy" onclick="resolveMt5Trade()" class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25">
-                    <div class="text-[9px] text-emerald-300">BUY</div>
+                <div class="p-2 rounded-lg bg-slate-950/80 border border-cyan-500/40 flex flex-col justify-center">
+                    <div class="text-[9px] text-cyan-300">RECOMMENDED LOTS</div>
+                    <div id="mt5AutoLots" class="text-sm font-bold text-white">1.63</div>
+                </div>
+                <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40">
+                    <div class="text-[9px] text-emerald-300">MT5 ASK</div>
                     <div id="mt5Ask" class="text-sm font-bold text-white">3591.64</div>
-                </button>
+                </div>
             </div>
             <div class="flex justify-between font-mono-tech text-[9.5px] text-slate-400">
                 <span>XAUUSD, M1 • Timer: <span id="m1Timer" class="text-cyan-300">00:06</span></span>
                 <span>SPREAD: 0.30 • COMM: $8.88/lot</span>
-                <span>GATE: <span id="mt5GateStatus" class="text-emerald-400">ARMED</span></span>
+                <span>GATE: <span id="mt5GateStatus" class="text-emerald-400">ARMED (OPEN)</span></span>
             </div>
         </section>
 
         <section class="glass-panel lg:col-span-7 p-3.5 flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
                 <span class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY</span>
-                <span class="font-mono-tech text-[10px] text-slate-300">BAL: <span id="p4Bal" class="text-white font-bold">$102,050.00</span></span>
+                <span class="font-mono-tech text-[10px] text-slate-300">BAL: <span id="p4Bal" class="text-white font-bold">$100,000.00</span></span>
             </div>
             <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px]">
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
@@ -277,35 +340,35 @@ dashboard_html = """<!DOCTYPE html>
                 <div><span class="text-slate-500 block">DD Limit</span><span id="p4DdLimit" class="text-rose-400">$2,000.00</span></div>
                 <div><span class="text-slate-500 block">1% Target</span><span id="p4Target1" class="text-emerald-400">$1,000.00</span></div>
                 <div><span class="text-slate-500 block">Risk ($)</span><span id="p4RiskDollar" class="text-white">$250 / $500</span></div>
-                <div><span class="text-slate-500 block">Next Risk</span><span id="p4NextRiskPct" class="text-cyan-300">$500 (0.5%)</span></div>
-                <div><span class="text-slate-500 block">Daily PnL</span><span id="p4DailyPnl" class="text-emerald-400">$2,050.00</span></div>
-                <div><span class="text-slate-500 block">Streak</span><span id="p4Streak" class="text-white">1W / 0L</span></div>
+                <div><span class="text-slate-500 block">Next Risk</span><span id="p4NextRiskPct" class="text-cyan-300">$500 (0.50%)</span></div>
+                <div><span class="text-slate-500 block">Daily PnL</span><span id="p4DailyPnl" class="text-emerald-400">$0.00</span></div>
+                <div><span class="text-slate-500 block">Streak</span><span id="p4Streak" class="text-white">0W / 0L</span></div>
             </div>
-            <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded px-3 py-2 font-mono-tech text-[10px]">
+            <div class="flex items-center justify-between bg-cyan-500/10 border border-cyan-500/30 rounded px-3 py-2 font-mono-tech text-[10px]">
                 <div>
-                    <span id="p4SysHeadline" class="font-bold text-emerald-300">💡 PROFIT LOCK: Target Hit</span>
-                    <span id="p4SysSub" class="text-slate-300 ml-2">✅ Target Achieved: +1% Profit Reached! ➡️ 💠 Defense Telemetry</span>
+                    <span id="p4SysHeadline" class="font-bold text-cyan-300">STANDARD OPERATIONS</span>
+                    <span id="p4SysSub" class="text-slate-300 ml-2">Monitoring MT5 deals at 0.50% risk.</span>
                 </div>
-                <span id="p4TradeCounter" class="text-cyan-300 font-bold">1 / 3 USED</span>
+                <span id="p4TradeCounter" class="text-cyan-300 font-bold">0 / 3 USED</span>
             </div>
         </section>
     </div>
 
-    <!-- ROW 3: PANEL 5 (LEDGER) + PANEL 6 (DEFENSE MATRIX) -->
+    <!-- ROW 3: PANEL 5 + PANEL 6 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <section class="glass-panel lg:col-span-7 p-3.5 flex flex-col gap-2">
             <div class="flex items-center justify-between">
                 <div>
                     <div class="font-orbitron text-xs font-bold text-emerald-300">PANEL 5 // PNL (AUTOLOGGED WITH FEES &amp; COMMISSIONS)</div>
-                    <div class="text-[9.5px] font-mono-tech text-slate-400">Contributing to PnL totals and daily limits • Max recent 10 trades</div>
+                    <div class="text-[9.5px] font-mono-tech text-slate-400">Live MT5 deals + commission/swap • Max recent 10 trades</div>
                 </div>
-                <span id="p5CountBadge" class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 / 3 TRADES</span>
+                <span id="p5CountBadge" class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">0 / 3 TRADES</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-[10px] font-mono-tech">
                     <thead>
                         <tr class="text-slate-500 border-b border-slate-800 text-left">
-                            <th class="py-1 pr-2">#</th><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Gross</th>
+                            <th class="py-1 pr-2">Ticket</th><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Gross</th>
                             <th class="py-1 pr-2">Fees</th><th class="py-1 pr-2">Net</th><th class="py-1 pr-2">Balance</th>
                             <th class="py-1 pr-2">Daily</th><th class="py-1 pr-2">Risk $</th><th class="py-1 pr-2">Risk %</th>
                             <th class="py-1">System Action / Alert</th>
@@ -322,7 +385,7 @@ dashboard_html = """<!DOCTYPE html>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <div id="defHeader" class="font-orbitron text-xs font-bold text-purple-300">3 POINT STOP // SYSTEM MODE: DEFENSE</div>
+                    <div id="defHeader" class="font-orbitron text-xs font-bold text-purple-300">3 POINT STOP // SYSTEM MODE: STANDARD</div>
                     <div class="text-[9px] font-mono-tech text-slate-400">BULLETS LEFT: <span id="defBulletsLeft" class="text-cyan-300">3</span> • Pip Value: $100</div>
                 </div>
                 <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-purple-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-purple-200">
@@ -334,24 +397,24 @@ dashboard_html = """<!DOCTYPE html>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
                     <div class="text-slate-400 text-[9px]">Bullet 1 (25%)</div>
-                    <div id="b1Dollar" class="text-white font-bold">$256.25</div>
-                    <div id="b1Lots" class="text-cyan-300">0.83 lots</div>
+                    <div id="b1Dollar" class="text-white font-bold">$0.00</div>
+                    <div id="b1Lots" class="text-cyan-300">0.00 lots</div>
                 </div>
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
                     <div class="text-slate-400 text-[9px]">Bullet 2 (25%)</div>
-                    <div id="b2Dollar" class="text-white font-bold">$256.25</div>
-                    <div id="b2Lots" class="text-cyan-300">0.83 lots</div>
+                    <div id="b2Dollar" class="text-white font-bold">$0.00</div>
+                    <div id="b2Lots" class="text-cyan-300">0.00 lots</div>
                 </div>
                 <div class="bg-slate-950/75 border border-slate-800 rounded p-2">
                     <div class="text-slate-400 text-[9px]">Bullet 3 (50%)</div>
-                    <div id="b3Dollar" class="text-white font-bold">$512.50</div>
-                    <div id="b3Lots" class="text-purple-300">1.66 lots</div>
+                    <div id="b3Dollar" class="text-white font-bold">$0.00</div>
+                    <div id="b3Lots" class="text-purple-300">0.00 lots</div>
                 </div>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2">
-                <div><span class="text-slate-500 text-[9px] block">GROSS GAIN</span><span id="defGrossGain" class="text-emerald-400">$2,050.00</span></div>
-                <div><span class="text-slate-500 text-[9px] block">50% FLOOR</span><span id="defRetFloor" class="text-amber-300">$1,025.00</span></div>
-                <div><span class="text-slate-500 text-[9px] block">AVAIL BUFFER</span><span id="defAvailBuf" class="text-cyan-300">$1,025.00</span></div>
+                <div><span class="text-slate-500 text-[9px] block">GROSS GAIN</span><span id="defGrossGain" class="text-emerald-400">$0.00</span></div>
+                <div><span class="text-slate-500 text-[9px] block">50% FLOOR</span><span id="defRetFloor" class="text-amber-300">$0.00</span></div>
+                <div><span class="text-slate-500 text-[9px] block">AVAIL BUFFER</span><span id="defAvailBuf" class="text-cyan-300">$0.00</span></div>
             </div>
             <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
         </section>
@@ -461,32 +524,32 @@ new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
 
 const COMM_PER_LOT = 8.88;
 const PIP_VALUE = 100.0;
+const injectedLiveState = LIVE_STATE_JSON;
+const isSupabaseLive = IS_LIVE_CONNECTED;
 
-const INITIAL_STATE = () => ({
+let state = injectedLiveState ? injectedLiveState : {
     baseline: 100000.00,
     milestoneBase: 100000.00,
-    balance: 102050.00,
-    peakEquity: 102050.00,
-    dailyPnl: 2050.00,
+    balance: 100000.00,
+    peakEquity: 100000.00,
+    dailyPnl: 0.00,
     riskModePct: 0.50,
-    winStreak: 1,
+    winStreak: 0,
     lossStreak: 0,
-    dailyTrades: 1,
+    dailyTrades: 0,
     bulletsLeft: 3,
-    profitLocked: true,
+    profitLocked: false,
     halted: false,
     jamReason: '',
     stopPts: 3,
-    ledger: [
-        {
-            id: 1, date: '2026-12-28', gross: 2065.00, fees: -15.00, net: 2050.00,
-            bal: 102050.00, daily: 2050.00, riskDollar: 500.00, riskPct: 0.50,
-            alert: '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'
-        }
-    ]
-});
+    ledger: []
+};
 
-let state = INITIAL_STATE();
+if (!isSupabaseLive) {
+    const badge = document.getElementById('supabaseLinkBadge');
+    badge.textContent = '○ AWAITING MT5 EA CONNECTION';
+    badge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300';
+}
 
 let m1Sec = 6;
 setInterval(() => {
@@ -509,6 +572,7 @@ function fmt(n) {
 }
 
 function calcLots(riskDollar, distPts) {
+    if (riskDollar <= 0) return 0;
     const raw = riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT);
     return Math.floor(raw * 100) / 100;
 }
@@ -523,12 +587,12 @@ function syncStop(val) {
 function recalculateAll() {
     const tierStep = 5000;
     const activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
-    const bracketCap50 = activeTierBase * 0.005;
+    const bracketCap50 = Math.max(500, activeTierBase * 0.005);
     const nextRiskDollar = state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50;
     const nextRiskPctActual = (nextRiskDollar / state.balance) * 100;
     const bankedProfit = state.balance - state.baseline;
-    const floor50 = state.dailyPnl >= (state.milestoneBase * 0.01) ? state.dailyPnl * 0.50 : 0;
-    const profitAllowance = state.dailyPnl > 0 ? state.dailyPnl - floor50 : 0;
+    const floor50 = state.profitLocked && state.dailyPnl > 0 ? state.dailyPnl * 0.50 : 0;
+    const profitAllowance = state.profitLocked && state.dailyPnl > 0 ? state.dailyPnl - floor50 : 0;
     const lowBufferTrigger = profitAllowance * 0.25;
 
     document.getElementById('topEquity').textContent = fmt(state.balance);
@@ -537,6 +601,7 @@ function recalculateAll() {
     topDaily.className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
     document.getElementById('topNextRisk').textContent = `${fmt(nextRiskDollar)} (${nextRiskPctActual.toFixed(2)}%)`;
 
+    document.getElementById('p2Base').textContent = fmt(state.baseline);
     document.getElementById('p2CurEq').textContent = fmt(state.balance);
     document.getElementById('p2PeakEq').textContent = fmt(state.peakEquity);
     document.getElementById('p2Banked').textContent = fmt(bankedProfit);
@@ -593,31 +658,32 @@ function recalculateAll() {
         return `<button onclick="syncStop(${d})" class="border rounded py-1 text-center ${active}"><span class="block">${d}pt</span><span class="text-[7.5px] text-purple-300">${calcLots(b1Cash, d).toFixed(2)}</span></button>`;
     }).join('');
 
-    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
-        const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
-        return `
-            <tr>
-                <td class="py-1 pr-2">#${row.id}</td>
-                <td class="py-1 pr-2 text-slate-400">${row.date}</td>
-                <td class="py-1 pr-2">${fmt(row.gross)}</td>
-                <td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td>
-                <td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td>
-                <td class="py-1 pr-2">${fmt(row.bal)}</td>
-                <td class="py-1 pr-2">${fmt(row.daily)}</td>
-                <td class="py-1 pr-2">${fmt(row.riskDollar)}</td>
-                <td class="py-1 pr-2">${row.riskPct.toFixed(2)}%</td>
-                <td class="py-1 text-slate-300">${row.alert}</td>
-            </tr>
-        `;
-    }).join('');
+    if (state.ledger.length === 0) {
+        document.getElementById('pnlLedgerBody').innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-500">Waiting for first closed deal from MT5 QuantumRiskBridge EA...</td></tr>';
+    } else {
+        document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
+            const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+            return `
+                <tr>
+                    <td class="py-1 pr-2">#${row.id}</td>
+                    <td class="py-1 pr-2 text-slate-400">${row.date}</td>
+                    <td class="py-1 pr-2">${fmt(row.gross)}</td>
+                    <td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td>
+                    <td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td>
+                    <td class="py-1 pr-2">${fmt(row.bal)}</td>
+                    <td class="py-1 pr-2">${fmt(row.daily)}</td>
+                    <td class="py-1 pr-2">${fmt(row.riskDollar)}</td>
+                    <td class="py-1 pr-2">${Number(row.riskPct).toFixed(2)}%</td>
+                    <td class="py-1 text-slate-300">${row.alert}</td>
+                </tr>
+            `;
+        }).join('');
+    }
 
     const jamOverlay = document.getElementById('mt5JamOverlay');
     const defJamOverlay = document.getElementById('defenseJamOverlay');
     const topBadge = document.getElementById('globalModeBadge');
     const p2Badge = document.getElementById('p2PassBadge');
-    const btnBuy = document.getElementById('btnMt5Buy');
-    const btnSell = document.getElementById('btnMt5Sell');
-    const btnSim = document.getElementById('simExecBtn');
 
     if (state.halted) {
         jamOverlay.classList.remove('hidden');
@@ -627,22 +693,14 @@ function recalculateAll() {
         topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-rose-600/30 border border-rose-500 text-rose-300 font-bold animate-pulse';
         p2Badge.textContent = 'HALTED';
         p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-500 text-rose-300 font-bold';
-        document.getElementById('mt5GateStatus').textContent = 'JAMMED';
+        document.getElementById('mt5GateStatus').textContent = 'JAMMED (LOCKED)';
         document.getElementById('mt5GateStatus').className = 'text-rose-400 font-bold';
         document.getElementById('p4SysHeadline').textContent = '⛔ CIRCUIT BREAKER TRIGGERED';
         document.getElementById('p4SysSub').textContent = state.jamReason;
-        btnBuy.disabled = true;
-        btnSell.disabled = true;
-        btnSim.disabled = true;
-        btnSim.classList.add('opacity-40', 'pointer-events-none');
     } else {
         jamOverlay.classList.add('hidden');
         defJamOverlay.classList.add('hidden');
-        btnBuy.disabled = false;
-        btnSell.disabled = false;
-        btnSim.disabled = false;
-        btnSim.classList.remove('opacity-40', 'pointer-events-none');
-        document.getElementById('mt5GateStatus').textContent = 'ARMED';
+        document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)';
         document.getElementById('mt5GateStatus').className = 'text-emerald-400';
         p2Badge.textContent = 'PASS';
         p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
@@ -650,7 +708,7 @@ function recalculateAll() {
             topBadge.textContent = '💡 PROFIT LOCK: TARGET HIT';
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
             document.getElementById('p4SysHeadline').textContent = '💡 PROFIT LOCK: Target Hit';
-            document.getElementById('p4SysSub').textContent = '✅ Target Achieved: +1% Profit Reached! ➡️ 💠 Defense Telemetry';
+            document.getElementById('p4SysSub').textContent = '✅ +1% Target Reached! ➡️ 💠 Defense Telemetry';
         } else {
             topBadge.textContent = `STANDARD (${state.riskModePct.toFixed(2)}% RISK)`;
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold';
@@ -660,89 +718,19 @@ function recalculateAll() {
     }
 }
 
-function resolveMt5Trade() {
-    if (state.halted) return;
-    const outcomeVal = document.getElementById('simOutcome').value;
-    const activeTierBase = Math.floor(state.balance / 5000) * 5000;
-    const bracketCap50 = activeTierBase * 0.005;
-    const riskDollar = state.profitLocked
-        ? Math.max(0, (state.dailyPnl * 0.50) * 0.25)
-        : (state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50);
-    const lots = Math.max(0.01, calcLots(riskDollar, state.stopPts));
-    const fees = -(lots * COMM_PER_LOT);
-    const gross = outcomeVal === 'breaker'
-        ? -(state.milestoneBase * 0.02) - state.dailyPnl - fees
-        : riskDollar * parseFloat(outcomeVal);
-    const net = gross + fees;
-
-    state.balance += net;
-    state.dailyPnl += net;
-    if (state.balance > state.peakEquity) state.peakEquity = state.balance;
-    state.dailyTrades += 1;
-    if (state.profitLocked && state.bulletsLeft > 0) state.bulletsLeft -= 1;
-
-    let alertText = 'STANDARD OPERATIONS';
-    if (net > 0) {
-        state.winStreak += 1;
-        state.lossStreak = 0;
-        if (state.riskModePct === 0.25 && state.winStreak >= 2) {
-            state.riskModePct = 0.50;
-            alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk';
-        }
-    } else if (net < 0) {
-        state.lossStreak += 1;
-        state.winStreak = 0;
-        if (state.lossStreak >= 3 || state.balance < state.baseline) {
-            state.riskModePct = 0.25;
-            alertText = 'RULE 1.2: Scaled Down to 0.25% Risk';
-        }
-    } else {
-        alertText = 'RULE 3.3: Breakeven Streak Freeze';
-    }
-
-    const target1Pct = state.milestoneBase * 0.01;
-    const trailFloor = state.milestoneBase * 0.005;
-    if (!state.profitLocked && state.dailyPnl >= target1Pct) {
-        state.profitLocked = true;
-        alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.';
-    } else if (state.profitLocked && state.dailyPnl <= trailFloor) {
-        state.halted = true;
-        state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.';
-        alertText = '⛔ RULE 2.1: Trailing Floor Hit -> Terminal Jammed';
-    }
-
-    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) {
-        state.halted = true;
-        state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.';
-        alertText = '⛔ RULE 2.2: -2% Daily Breaker -> Terminal Jammed';
-    }
-
-    const maxTrades = state.riskModePct === 0.25 ? 6 : 3;
-    if (!state.halted && state.dailyTrades >= maxTrades) {
-        state.halted = true;
-        state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`;
-        alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`;
-    }
-
-    const nextId = state.ledger.length + 1;
-    const dateStr = new Date().toISOString().substring(0, 10);
-    state.ledger.unshift({
-        id: nextId, date: dateStr, gross, fees, net,
-        bal: state.balance, daily: state.dailyPnl, riskDollar,
-        riskPct: (riskDollar / state.balance) * 100, alert: alertText
-    });
-    recalculateAll();
-}
-
-function resetState() {
-    state = INITIAL_STATE();
-    recalculateAll();
-}
-
 recalculateAll();
+
+if (isSupabaseLive) {
+    setInterval(() => {
+        window.parent.location.reload();
+    }, 5000);
+}
 </script>
 </body>
 </html>
 """
 
-components.html(dashboard_html, height=1320, scrolling=True)
+final_html = dashboard_html.replace(
+    "LIVE_STATE_JSON", live_state_json
+).replace("IS_LIVE_CONNECTED", is_live_connected)
+components.html(final_html, height=1320, scrolling=True)
