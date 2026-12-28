@@ -1,6 +1,3 @@
-import datetime
-import json
-import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -24,51 +21,6 @@ st.markdown(
 """,
     unsafe_allow_html=True,
 )
-
-
-# =========================================================
-# LIVE GOLD OHLC FETCHER (RUNS ON EVERY LOAD / REFRESH)
-# =========================================================
-def fetch_gold_ohlc(interval="1h", range_str="1mo"):
-  try:
-    url = (
-        f"https://query1.finance.yahoo.com/v8/finance/chart/GC=F"
-        f"?interval={interval}&range={range_str}"
-    )
-    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
-    data = resp.json()
-    res = data["chart"]["result"][0]
-    timestamps = res["timestamp"]
-    quote = res["indicators"]["quote"][0]
-
-    bars = []
-    for t, h, l, c in zip(
-        timestamps, quote["high"], quote["low"], quote["close"]
-    ):
-      if h is not None and l is not None and c is not None:
-        dt = datetime.datetime.fromtimestamp(
-            t, tz=datetime.timezone(datetime.timedelta(hours=8))
-        )
-        bars.append({
-            "t": dt.strftime("%H:%M"),
-            "h": round(float(h), 2),
-            "l": round(float(l), 2),
-            "c": round(float(c), 2),
-        })
-    return bars[-80:] if len(bars) >= 60 else None
-  except Exception:
-    return None
-
-
-bars_1m = fetch_gold_ohlc("1m", "1d")
-bars_15m = fetch_gold_ohlc("15m", "5d")
-bars_1h = fetch_gold_ohlc("1h", "1mo")
-
-initial_bars_json = json.dumps({
-    "1m": bars_1m or [],
-    "15m": bars_15m or [],
-    "1h": bars_1h or [],
-})
 
 dashboard_html = """<!DOCTYPE html>
 <html lang="en">
@@ -171,7 +123,7 @@ dashboard_html = """<!DOCTYPE html>
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: LIVE GOLD TICK STREAM + CHOP(12) + MTS-ALL • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: REAL-TIME GOLD WEBSOCKET + CHOP(12) + MTS-ALL • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -224,17 +176,20 @@ dashboard_html = """<!DOCTYPE html>
 
     <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <section class="glass-panel md:col-span-7 p-3.5 flex flex-col gap-2">
+        <section class="glass-panel p-3.5 md:col-span-8 flex flex-col justify-between gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
+                <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span class="text-[9.5px] font-mono-tech text-emerald-400 ml-2">● LIVE GOLD TICK ENGINE</span>
+                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-emerald-400 font-bold">● CONNECTING STREAM...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
-                    <span class="text-slate-500">IND TF:</span>
-                    <button id="tfBtn1m" onclick="switchIndicatorTF('1m')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1m</button>
-                    <button id="tfBtn15m" onclick="switchIndicatorTF('15m')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">15m</button>
-                    <button id="tfBtn1h" onclick="switchIndicatorTF('1h')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <span class="text-slate-400 mr-1">SYNC TF:</span>
+                    <button id="tfBtn1m" onclick="changeTimeframe('1m', '1')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1m</button>
+                    <button id="tfBtn5m" onclick="changeTimeframe('5m', '5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
+                    <button id="tfBtn15m" onclick="changeTimeframe('15m', '15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
+                    <button id="tfBtn1h" onclick="changeTimeframe('1h', '60')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <button id="tfBtn4h" onclick="changeTimeframe('4h', '240')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">4h</button>
+                    <button id="tfBtn1d" onclick="changeTimeframe('1d', '1D')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">1D</button>
                     <span class="text-slate-700">|</span>
                     <button onclick="setPanePreset('candles')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">MAX CANDLES</button>
                     <button onclick="setPanePreset('balanced')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
@@ -249,7 +204,7 @@ dashboard_html = """<!DOCTYPE html>
                 <div onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox')" class="drag-divider"></div>
                 <div id="chopPaneBox" style="height: 82px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">57.53</strong> <span id="p1ChopStateTag">(Transition)</span></span>
+                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">--.--</strong> <span id="p1ChopStateTag">(Transition)</span></span>
                         <span>61.8 Upper • 50.0 Mid • 38.2 Lower</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
@@ -257,7 +212,7 @@ dashboard_html = """<!DOCTYPE html>
                 <div onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" class="drag-divider"></div>
                 <div id="mtsPaneBox" style="height: 92px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span id="mtsStatusLine">MTS-ALL 12.79 -0.66 20.88 19.21 1.45 0.81 1.18 0.03 56.84</span>
+                        <span id="mtsStatusLine">MTS-ALL --.-- --.-- --.-- --.-- --.-- --.--</span>
                         <span>DI+ • DI- • ADX</span>
                     </div>
                     <div class="h-16"><canvas id="mtsAllCanvas"></canvas></div>
@@ -273,18 +228,18 @@ dashboard_html = """<!DOCTYPE html>
                             <td id="tblHurstState" class="p-1">Hurst: Mean-Rev</td><td id="tblChopState" class="p-1 text-amber-300">CHOP: Transition</td>
                         </tr>
                         <tr class="text-slate-400">
-                            <td id="tblAdx" class="p-1">ADX 12.8 | Rising | Weak</td>
-                            <td id="tblAtr" class="p-1">ATR 14: 1.46</td><td id="tblVrVal" class="p-1">VR 0.65</td>
-                            <td id="tblHurstVal" class="p-1">H 0.37</td><td id="tblChopVal" class="p-1">CHOP 56.84</td>
+                            <td id="tblAdx" class="p-1">ADX --.- | Weak</td>
+                            <td id="tblAtr" class="p-1">ATR 14: --.--</td><td id="tblVrVal" class="p-1">VR --.--</td>
+                            <td id="tblHurstVal" class="p-1">H --.--</td><td id="tblChopVal" class="p-1">CHOP --.--</td>
                         </tr>
                         <tr class="text-slate-400">
-                            <td id="tblDi" class="p-1">DI+ 21.6 | DI- 17.5</td>
-                            <td id="tblRatio" class="p-1">Ratio: 0.95x</td><td id="tblEr" class="p-1">ER 0.02 (2.4%)</td>
+                            <td id="tblDi" class="p-1">DI+ --.- | DI- --.-</td>
+                            <td id="tblRatio" class="p-1">Ratio: --.--x</td><td id="tblEr" class="p-1">ER --.-- (--%)</td>
                             <td class="p-1">&lt;0.35 MR | &gt;0.65 TR</td><td class="p-1">&lt;38.2 TR | &gt;61.8 CH</td>
                         </tr>
                         <tr class="text-slate-400">
-                            <td id="tblSlope" class="p-1">Slope 0.179 ↑</td>
-                            <td id="tblMult" class="p-1">Mult: 1.39</td><td class="p-1">q=5 | ER=10</td>
+                            <td id="tblSlope" class="p-1">Slope --.---</td>
+                            <td id="tblMult" class="p-1">Mult: --.--</td><td class="p-1">q=5 | ER=10</td>
                             <td class="p-1">Lag 2/10</td><td class="p-1">Len 14</td>
                         </tr>
                     </tbody>
@@ -292,7 +247,7 @@ dashboard_html = """<!DOCTYPE html>
             </div>
         </section>
 
-        <section class="glass-panel md:col-span-5 p-3.5 flex flex-col justify-between gap-2">
+        <section class="glass-panel md:col-span-4 p-3.5 flex flex-col justify-between gap-2">
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-purple-300">PANEL 2 // ACCOUNT MATH</span>
@@ -301,9 +256,7 @@ dashboard_html = """<!DOCTYPE html>
                 <table class="w-full text-left font-mono-tech text-[10.5px] border-collapse">
                     <thead>
                         <tr class="border-b border-slate-800 text-slate-500 text-[9px]">
-                            <th class="py-1.5">VARIABLE</th>
-                            <th class="py-1.5 text-right">VALUE</th>
-                            <th class="py-1.5 text-right">RULE</th>
+                            <th class="py-1.5">VARIABLE</th><th class="py-1.5 text-right">VALUE</th><th class="py-1.5 text-right">RULE</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-900">
@@ -319,8 +272,8 @@ dashboard_html = """<!DOCTYPE html>
                 </table>
             </div>
             <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2.5">
-                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><strong id="p2TierRange" class="text-cyan-300">$100k – $105k</strong></div>
-                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><strong id="p2NextTier" class="text-purple-300">$105,000 ($525)</strong></div>
+                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><strong class="text-cyan-300">$100k – $105k</strong></div>
+                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><strong class="text-purple-300">$105,000 ($525)</strong></div>
             </div>
         </section>
     </div>
@@ -473,26 +426,22 @@ dashboard_html = """<!DOCTYPE html>
     </footer>
 
 <script>
-if (typeof TradingView !== 'undefined' && TradingView.widget) {
-    new TradingView.widget({
-        autosize: true,
-        symbol: 'PEPPERSTONE:XAUUSD',
-        interval: '60',
-        timezone: 'Asia/Kuala_Lumpur',
-        theme: 'dark',
-        style: '1',
-        locale: 'en',
-        backgroundColor: '#0d1117',
-        gridColor: 'rgba(255, 255, 255, 0.04)',
-        hide_top_toolbar: false,
-        hide_side_toolbar: false,
-        hide_legend: false,
-        allow_symbol_change: true,
-        save_image: true,
-        withdateranges: true,
-        container_id: 'tv_clean_chart'
-    });
+function renderTradingView(tvInterval) {
+    const el = document.getElementById('tv_clean_chart');
+    if (!el) return;
+    el.innerHTML = '';
+    if (typeof TradingView !== 'undefined' && TradingView.widget) {
+        new TradingView.widget({
+            autosize: true, symbol: 'PEPPERSTONE:XAUUSD', interval: tvInterval,
+            timezone: 'Asia/Kuala_Lumpur', theme: 'dark', style: '1', locale: 'en',
+            backgroundColor: '#0d1117', gridColor: 'rgba(255, 255, 255, 0.04)',
+            hide_top_toolbar: false, hide_side_toolbar: false, hide_legend: false,
+            allow_symbol_change: true, save_image: true, withdateranges: true,
+            container_id: 'tv_clean_chart'
+        });
+    }
 }
+renderTradingView('60');
 
 setInterval(() => {
     const now = new Date();
@@ -522,55 +471,47 @@ function startDrag(e, topId, botId) {
         botEl.style.height = Math.max(40, startBotH - dy) + 'px';
     }
     function onEnd() {
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('mouseup', onEnd);
-        window.removeEventListener('touchmove', onMove);
-        window.removeEventListener('touchend', onEnd);
+        window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
+        window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
     }
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onMove, { passive: false });
-    window.addEventListener('touchend', onEnd);
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
 }
 
-const multiTfBars = INITIAL_BARS_JSON;
-let activeTF = '1h';
-const initLabels = ['14:00','14:15','14:30','14:45','15:00','15:15','15:30','15:45','16:00','16:15','16:30','16:45','17:00','17:15','17:30','17:45'];
+let liveBars = [];
+let goldSocket = null;
 
 const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: initLabels,
+        labels: [],
         datasets: [
-            { data: [52, 54, 51, 49, 53, 56, 58, 55, 57, 59, 56, 58, 57, 56, 58, 57.53], borderColor: '#d1d4dc', borderWidth: 1.4, tension: 0.2, pointRadius: 0 },
-            { data: Array(16).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
-            { data: Array(16).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            { data: [], borderColor: '#d1d4dc', borderWidth: 1.5, tension: 0.2, pointRadius: 0 },
+            { data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [3, 3], pointRadius: 0 },
+            { data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [3, 3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
-        scales: {
-            x: { display: false },
-            y: { position: 'right', min: 20, max: 75, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
-        }
+        scales: { x: { display: false }, y: { position: 'right', min: 15, max: 80, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } } }
     }
 });
 
 const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: initLabels,
+        labels: [],
         datasets: [
-            { data: [83, 84, 84, 85, 84, 84, 85, 84, 84, 85, 84, 84, 85, 84, 84, 84.3], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.3, pointRadius: 0 },
-            { data: [84, 83, 84, 83, 84, 84, 83, 84, 84, 83, 84, 84, 83, 84, 84, 83.5], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.3, pointRadius: 0 },
-            { data: [82, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 82.6], borderColor: '#f23645', borderWidth: 1.6, tension: 0.3, pointRadius: 0 }
+            { data: [], borderColor: '#2962ff', borderWidth: 1.5, tension: 0.3, pointRadius: 0 },
+            { data: [], borderColor: '#ff9800', borderWidth: 1.5, tension: 0.3, pointRadius: 0 },
+            { data: [], borderColor: '#f23645', borderWidth: 1.7, tension: 0.3, pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
         scales: {
             x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-            y: { position: 'right', min: 80, max: 96, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 8 } }
+            y: { position: 'right', min: 80, max: 100, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 10 } }
         }
     }
 });
@@ -583,11 +524,11 @@ function rmaJS(arr, len) {
     return out;
 }
 function smaJS(arr, len) {
-    const out = new Array(arr.length);
+    const out = [];
     for (let i = 0; i < arr.length; i++) {
         let s = 0, c = 0;
         for (let j = Math.max(0, i - len + 1); j <= i; j++) { s += arr[j]; c++; }
-        out[i] = s / c;
+        out.push(s / c);
     }
     return out;
 }
@@ -599,41 +540,28 @@ function sampleVar(vals) {
 function runPineMathOnBars(bars) {
     if (!bars || bars.length < 60) return;
     const n = bars.length;
-    const high = bars.map(b => Number(b.h));
-    const low = bars.map(b => Number(b.l));
-    const close = bars.map(b => Number(b.c));
-    const times = bars.map(b => b.t);
-    const tr = new Array(n);
-    tr[0] = high[0] - low[0];
+    const high = bars.map(b => b.h), low = bars.map(b => b.l), close = bars.map(b => b.c), times = bars.map(b => b.t);
+    const tr = [high[0] - low[0]];
+    for (let i = 1; i < n; i++) tr.push(Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1])));
+    const plusDM = [0], minusDM = [0];
     for (let i = 1; i < n; i++) {
-        tr[i] = Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1]));
+        const up = high[i] - high[i - 1], dn = low[i - 1] - low[i];
+        plusDM.push((up > dn && up > 0) ? up : 0);
+        minusDM.push((dn > up && dn > 0) ? dn : 0);
     }
-    const plusDM = new Array(n).fill(0);
-    const minusDM = new Array(n).fill(0);
-    for (let i = 1; i < n; i++) {
-        const up = high[i] - high[i - 1];
-        const dn = low[i - 1] - low[i];
-        plusDM[i] = (up > dn && up > 0) ? up : 0;
-        minusDM[i] = (dn > up && dn > 0) ? dn : 0;
-    }
-    const trur = rmaJS(tr, 14);
-    const rmaP = rmaJS(plusDM, 14);
-    const rmaM = rmaJS(minusDM, 14);
+    const trur = rmaJS(tr, 14), rmaP = rmaJS(plusDM, 14), rmaM = rmaJS(minusDM, 14);
     const diPlus = smaJS(rmaP.map((p, i) => trur[i] ? (100 * p / trur[i]) : 0), 5);
     const diMinus = smaJS(rmaM.map((m, i) => trur[i] ? (100 * m / trur[i]) : 0), 5);
     const dx = diPlus.map((p, i) => (p + diMinus[i]) ? (100 * Math.abs(p - diMinus[i]) / (p + diMinus[i])) : 0);
     const adx = rmaJS(dx, 14);
-    const rawAtr = rmaJS(tr, 14);
-    const atrAvg = smaJS(rawAtr, 50);
+    const rawAtr = rmaJS(tr, 14), atrAvg = smaJS(rawAtr, 50);
     const ratioMult = atrAvg[n - 1] ? rawAtr[n - 1] / atrAvg[n - 1] : 1.0;
     const multAtr = ratioMult * rawAtr[n - 1];
 
-    const logR1 = [];
+    const logR1 = [], logRq = [];
     for (let i = 1; i < n; i++) logR1.push(Math.log(close[i] / close[i - 1]));
-    const logRq = [];
     for (let i = 5; i < n; i++) logRq.push(Math.log(close[i] / close[i - 5]));
-    const var1 = sampleVar(logR1.slice(-50));
-    const varq = sampleVar(logRq.slice(-50));
+    const var1 = sampleVar(logR1.slice(-50)), varq = sampleVar(logRq.slice(-50));
     const vr = var1 > 0 ? (varq / (var1 * 5.0)) : 1.0;
 
     const priceChg = Math.abs(close[n - 1] - close[n - 11]);
@@ -644,8 +572,7 @@ function runPineMathOnBars(bars) {
     const diffS = [], diffL = [];
     for (let i = 2; i < n; i++) diffS.push(close[i] - close[i - 2]);
     for (let i = 10; i < n; i++) diffL.push(close[i] - close[i - 10]);
-    const stdS = Math.sqrt(sampleVar(diffS.slice(-50)));
-    const stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
+    const stdS = Math.sqrt(sampleVar(diffS.slice(-50))), stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
     const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
 
     function calcChop(len) {
@@ -661,10 +588,7 @@ function runPineMathOnBars(bars) {
         }
         return out;
     }
-    const chop12 = calcChop(12);
-    const chop14 = calcChop(14);
-    const tail = 24;
-    const tLabels = times.slice(-tail);
+    const chop12 = calcChop(12), chop14 = calcChop(14), tail = 32, tLabels = times.slice(-tail);
 
     chopChart.data.labels = tLabels;
     chopChart.data.datasets[0].data = chop12.slice(-tail).map(v => +v.toFixed(2));
@@ -673,9 +597,9 @@ function runPineMathOnBars(bars) {
     chopChart.update('none');
 
     mtsChart.data.labels = tLabels;
-    mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
-    mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
-    mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
+    mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
+    mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
+    mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +(80 + (v / 100) * 20).toFixed(2));
     mtsChart.update('none');
 
     const adxNow = adx[n - 1], adxSlope = adx[n - 1] - adx[n - 2];
@@ -684,7 +608,7 @@ function runPineMathOnBars(bars) {
 
     document.getElementById('p1ChopVal').textContent = c12Now.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12Now >= 61.8 ? '(Choppy)' : (c12Now <= 38.2 ? '(Trending)' : '(Transition)');
-    document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${ratioMult.toFixed(2)} ${multAtr.toFixed(2)} ${er.toFixed(2)} ${c14Now.toFixed(2)}`;
+    document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${c14Now.toFixed(2)}`;
     document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
     document.getElementById('tblAdx').textContent = `ADX ${adxNow.toFixed(1)} | ${adxSlope > 0 ? 'Rising' : 'Falling'} | ${adxNow > 25 ? 'Strong' : 'Weak'}`;
     document.getElementById('tblDi').textContent = `DI+ ${diPNow.toFixed(1)} | DI- ${diMNow.toFixed(1)}`;
@@ -701,28 +625,68 @@ function runPineMathOnBars(bars) {
     document.getElementById('tblChopState').textContent = c14Now >= 61.8 ? 'CHOP: Choppy' : (c14Now <= 38.2 ? 'CHOP: Trending' : 'CHOP: Transition');
 }
 
-function switchIndicatorTF(tf) {
-    activeTF = tf;
-    ['1m', '15m', '1h'].forEach(k => {
-        const btn = document.getElementById('tfBtn' + k);
-        btn.className = k === tf
-            ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
-            : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
-    });
-    if (multiTfBars[tf] && multiTfBars[tf].length >= 60) runPineMathOnBars(multiTfBars[tf]);
+async function connectLiveGoldStream(tf) {
+    if (goldSocket) {
+        try { goldSocket.close(); } catch (e) {}
+        goldSocket = null;
+    }
+    const badge = document.getElementById('wsStatusBadge');
+    badge.textContent = `● LOADING ${tf.toUpperCase()}...`;
+    badge.className = 'text-[9px] font-mono-tech text-amber-300 font-bold';
+    try {
+        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=100`);
+        const klines = await res.json();
+        liveBars = klines.map(k => {
+            const d = new Date(k[0]);
+            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
+            return { openTime: k[0], t: tStr, h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]) };
+        });
+        runPineMathOnBars(liveBars);
+        goldSocket = new WebSocket(`wss://stream.binance.com:9443/ws/paxgusdt@kline_${tf}`);
+        goldSocket.onopen = () => {
+            badge.textContent = `● LIVE WS (${tf.toUpperCase()})`;
+            badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
+        };
+        goldSocket.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (!msg.k || liveBars.length < 60) return;
+            const k = msg.k;
+            const d = new Date(k.t);
+            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
+            const barObj = { openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) };
+            if (liveBars[liveBars.length - 1].openTime === k.t) liveBars[liveBars.length - 1] = barObj;
+            else { liveBars.push(barObj); if (liveBars.length > 100) liveBars.shift(); }
+            runPineMathOnBars(liveBars);
+            document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
+            document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
+        };
+    } catch (err) {
+        badge.textContent = '○ STREAM RETRYING...';
+    }
 }
 
-if (multiTfBars['1h'] && multiTfBars['1h'].length >= 60) runPineMathOnBars(multiTfBars['1h']);
+function changeTimeframe(streamTf, tvTf) {
+    ['1m', '5m', '15m', '1h', '4h', '1d'].forEach(id => {
+        const btn = document.getElementById('tfBtn' + id);
+        if (btn) {
+            btn.className = id === streamTf
+                ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
+                : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
+        }
+    });
+    renderTradingView(tvTf);
+    connectLiveGoldStream(streamTf);
+}
+
+connectLiveGoldStream('1h');
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
     data: {
         labels: ['07:36','07:37','07:38','07:39','07:40','07:41','07:42'],
         datasets: [{
-            label: 'XAUUSD M1',
-            data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34],
-            borderColor: '#00f0ff',
-            backgroundColor: 'rgba(0, 240, 255, 0.12)',
+            label: 'XAUUSD M1', data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34],
+            borderColor: '#00f0ff', backgroundColor: 'rgba(0, 240, 255, 0.12)',
             borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2
         }]
     },
@@ -735,9 +699,7 @@ new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     }
 });
 
-const COMM_PER_LOT = 8.88;
-const PIP_VALUE = 100.0;
-
+const COMM_PER_LOT = 8.88, PIP_VALUE = 100.0;
 const INITIAL_STATE = () => ({
     baseline: 100000.00, milestoneBase: 100000.00, balance: 101044.20,
     peakEquity: 101044.20, dailyPnl: 1044.20, riskModePct: 0.50,
@@ -752,32 +714,14 @@ const INITIAL_STATE = () => ({
 
 let state = INITIAL_STATE();
 
-setInterval(() => {
-    if (state.halted) return;
-    const bars = multiTfBars[activeTF];
-    if (bars && bars.length >= 60) {
-        const lastBar = bars[bars.length - 1];
-        const tick = (Math.random() - 0.5) * 0.65;
-        lastBar.c = +(lastBar.c + tick).toFixed(2);
-        if (lastBar.c > lastBar.h) lastBar.h = lastBar.c;
-        if (lastBar.c < lastBar.l) lastBar.l = lastBar.c;
-        runPineMathOnBars(bars);
-        document.getElementById('mt5Bid').textContent = lastBar.c.toFixed(2);
-        document.getElementById('mt5Ask').textContent = (lastBar.c + 0.30).toFixed(2);
-    }
-}, 1000);
-
 function fmt(n) {
     const sign = n < 0 ? '-' : '';
     return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
 function calcLots(riskDollar, distPts) {
     if (riskDollar <= 0) return 0;
-    const raw = riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT);
-    return Math.floor(raw * 100) / 100;
+    return Math.floor((riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT)) * 100) / 100;
 }
-
 function syncStop(val) {
     state.stopPts = parseInt(val, 10);
     document.getElementById('simStopPts').value = val;
@@ -786,8 +730,7 @@ function syncStop(val) {
 }
 
 function recalculateAll() {
-    const tierStep = 5000;
-    const activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
+    const tierStep = 5000, activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
     const bracketCap50 = Math.max(500, activeTierBase * 0.005);
     const nextRiskDollar = state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50;
     const nextRiskPctActual = (nextRiskDollar / state.balance) * 100;
@@ -810,14 +753,10 @@ function recalculateAll() {
     document.getElementById('p2Allowance').textContent = fmt(profitAllowance);
     document.getElementById('p2BracketCap').textContent = fmt(bracketCap50);
     document.getElementById('p2LowTrigger').textContent = fmt(lowBufferTrigger);
-    document.getElementById('p2TierRange').textContent = `$${Math.floor(activeTierBase / 1000)}k – $${Math.floor((activeTierBase + tierStep) / 1000)}k`;
-    document.getElementById('p2NextTier').textContent = `$${(activeTierBase + tierStep).toLocaleString()} ($${((activeTierBase + tierStep) * 0.005).toFixed(0)})`;
     document.getElementById('p4Bal').textContent = fmt(state.balance);
 
     const distances = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-    const r025 = state.balance * 0.0025;
-    const r050 = state.balance * 0.0050;
-    const r100 = state.balance * 0.0100;
+    const r025 = state.balance * 0.0025, r050 = state.balance * 0.0050, r100 = state.balance * 0.0100;
     document.getElementById('list025').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-amber-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r025, d).toFixed(2)}</span></div>`).join('');
     document.getElementById('list050').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-cyan-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r050, d).toFixed(2)}</span></div>`).join('');
     document.getElementById('list100').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-purple-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r100, d).toFixed(2)}</span></div>`).join('');
@@ -857,45 +796,32 @@ function recalculateAll() {
         return `<tr><td class="py-1 pr-2">#${row.id}</td><td class="py-1 pr-2 text-slate-400">${row.date}</td><td class="py-1 pr-2">${fmt(row.gross)}</td><td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td><td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td><td class="py-1 pr-2">${fmt(row.bal)}</td><td class="py-1 pr-2">${fmt(row.peak)}</td><td class="py-1 pr-2">${fmt(row.daily)}</td><td class="py-1 pr-2">${fmt(row.riskDollar)}</td><td class="py-1 text-slate-300">${row.alert}</td></tr>`;
     }).join('');
 
-    const jamOverlay = document.getElementById('mt5JamOverlay');
-    const defJamOverlay = document.getElementById('defenseJamOverlay');
-    const topBadge = document.getElementById('globalModeBadge');
-    const p2Badge = document.getElementById('p2PassBadge');
-    const btnBuy = document.getElementById('btnMt5Buy');
-    const btnSell = document.getElementById('btnMt5Sell');
-    const btnSim = document.getElementById('simExecBtn');
+    const jamOverlay = document.getElementById('mt5JamOverlay'), defJamOverlay = document.getElementById('defenseJamOverlay');
+    const topBadge = document.getElementById('globalModeBadge'), p2Badge = document.getElementById('p2PassBadge');
+    const btnBuy = document.getElementById('btnMt5Buy'), btnSell = document.getElementById('btnMt5Sell'), btnSim = document.getElementById('simExecBtn');
 
     if (state.halted) {
         jamOverlay.classList.remove('hidden'); defJamOverlay.classList.remove('hidden');
         document.getElementById('jamReasonText').textContent = state.jamReason;
         topBadge.textContent = '⛔ SYSTEM JAMMED // HALTED';
         topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-rose-600/30 border border-rose-500 text-rose-300 font-bold animate-pulse';
-        p2Badge.textContent = 'HALTED';
-        p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-500 text-rose-300 font-bold';
-        document.getElementById('mt5GateStatus').textContent = 'JAMMED (LOCKED)';
-        document.getElementById('mt5GateStatus').className = 'text-rose-400 font-bold';
-        document.getElementById('p4SysHeadline').textContent = '⛔ CIRCUIT BREAKER TRIGGERED';
-        document.getElementById('p4SysSub').textContent = state.jamReason;
-        btnBuy.disabled = true; btnSell.disabled = true; btnSim.disabled = true;
-        btnSim.classList.add('opacity-40', 'pointer-events-none');
+        p2Badge.textContent = 'HALTED'; p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-500 text-rose-300 font-bold';
+        document.getElementById('mt5GateStatus').textContent = 'JAMMED (LOCKED)'; document.getElementById('mt5GateStatus').className = 'text-rose-400 font-bold';
+        document.getElementById('p4SysHeadline').textContent = '⛔ CIRCUIT BREAKER TRIGGERED'; document.getElementById('p4SysSub').textContent = state.jamReason;
+        btnBuy.disabled = true; btnSell.disabled = true; btnSim.disabled = true; btnSim.classList.add('opacity-40', 'pointer-events-none');
     } else {
         jamOverlay.classList.add('hidden'); defJamOverlay.classList.add('hidden');
-        btnBuy.disabled = false; btnSell.disabled = false; btnSim.disabled = false;
-        btnSim.classList.remove('opacity-40', 'pointer-events-none');
-        document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)';
-        document.getElementById('mt5GateStatus').className = 'text-emerald-400';
-        p2Badge.textContent = 'PASS';
-        p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
+        btnBuy.disabled = false; btnSell.disabled = false; btnSim.disabled = false; btnSim.classList.remove('opacity-40', 'pointer-events-none');
+        document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)'; document.getElementById('mt5GateStatus').className = 'text-emerald-400';
+        p2Badge.textContent = 'PASS'; p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
         if (state.profitLocked) {
             topBadge.textContent = '💡 PROFIT LOCK: TARGET HIT';
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
-            document.getElementById('p4SysHeadline').textContent = '💡 PROFIT LOCK: Target Hit';
-            document.getElementById('p4SysSub').textContent = '✅ +1% Target Reached! ➡️ 💠 Defense Telemetry';
+            document.getElementById('p4SysHeadline').textContent = '💡 PROFIT LOCK: Target Hit'; document.getElementById('p4SysSub').textContent = '✅ +1% Target Reached! ➡️ 💠 Defense Telemetry';
         } else {
             topBadge.textContent = `STANDARD (${state.riskModePct.toFixed(2)}% RISK)`;
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold';
-            document.getElementById('p4SysHeadline').textContent = 'STANDARD OPERATIONS';
-            document.getElementById('p4SysSub').textContent = `Sizing at ${state.riskModePct.toFixed(2)}% bracket cap.`;
+            document.getElementById('p4SysHeadline').textContent = 'STANDARD OPERATIONS'; document.getElementById('p4SysSub').textContent = `Sizing at ${state.riskModePct.toFixed(2)}% bracket cap.`;
         }
     }
 }
@@ -928,21 +854,11 @@ function resolveMt5Trade() {
     }
 
     const target1Pct = state.milestoneBase * 0.01, trailFloor = state.milestoneBase * 0.005;
-    if (!state.profitLocked && state.dailyPnl >= target1Pct) {
-        state.profitLocked = true; alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.';
-    } else if (state.profitLocked && state.dailyPnl <= trailFloor) {
-        state.halted = true; state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.';
-        alertText = '⛔ RULE 2.1: Trailing Floor Hit -> Terminal Jammed';
-    }
-    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) {
-        state.halted = true; state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.';
-        alertText = '⛔ RULE 2.2: -2% Daily Breaker -> Terminal Jammed';
-    }
+    if (!state.profitLocked && state.dailyPnl >= target1Pct) { state.profitLocked = true; alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'; }
+    else if (state.profitLocked && state.dailyPnl <= trailFloor) { state.halted = true; state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.'; alertText = '⛔ RULE 2.1: Trailing Floor Hit -> Terminal Jammed'; }
+    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) { state.halted = true; state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.'; alertText = '⛔ RULE 2.2: -2% Daily Breaker -> Terminal Jammed'; }
     const maxTrades = state.riskModePct === 0.25 ? 6 : 3;
-    if (!state.halted && state.dailyTrades >= maxTrades) {
-        state.halted = true; state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`;
-        alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`;
-    }
+    if (!state.halted && state.dailyTrades >= maxTrades) { state.halted = true; state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`; alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`; }
 
     const nextId = state.ledger.length > 0 ? state.ledger[0].id + 1 : 1;
     const dateStr = new Date().toISOString().substring(0, 10);
@@ -961,5 +877,4 @@ recalculateAll();
 </html>
 """
 
-final_html = dashboard_html.replace("INITIAL_BARS_JSON", initial_bars_json)
-components.html(final_html, height=1440, scrolling=True)
+components.html(dashboard_html, height=1440, scrolling=True)
