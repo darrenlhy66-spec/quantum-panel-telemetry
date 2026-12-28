@@ -247,7 +247,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="relative">
                 <div class="flex items-center justify-between font-mono-tech text-[9px] text-slate-400 mb-1">
                     <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300"></span></span>
-                    <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1 rounded bg-slate-900 text-slate-200">--.--</span></span>
+                    <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span></span>
                 </div>
                 <div id="chopPaneBox" style="height: 105px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
                     <canvas id="chop12Canvas"></canvas>
@@ -699,9 +699,9 @@ const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('
     data: {{
         labels: [],
         datasets: [
-            {{ data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 }},
-            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], pointRadius: 0 }},
-            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], fill: '-1', backgroundColor: 'rgba(41, 98, 255, 0.12)', pointRadius: 0 }}
+            {{ data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 }},
+            {{ data: [], borderColor: '#eab308', borderWidth: 1.1, borderDash: [], pointRadius: 0 }},
+            {{ data: [], borderColor: '#e2e8f0', borderWidth: 1.1, borderDash: [], fill: '-1', backgroundColor: 'rgba(15, 42, 94, 0.55)', pointRadius: 0 }}
         ]
     }},
     options: {{
@@ -723,7 +723,7 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
         datasets: [
             {{ data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
             {{ data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
-            {{ data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.22, pointRadius: 0 }}
+            {{ data: [], borderColor: '#e11d48', borderWidth: 1.8, tension: 0.22, pointRadius: 0 }}
         ]
     }},
     options: {{
@@ -757,16 +757,16 @@ function updateIndicatorTableAndHeaders(vals) {{
     document.getElementById('p1ChopStateTag').textContent = c12 >= 61.8 ? '(Choppy)' : (c12 <= 38.2 ? '(Trending)' : '(Transition)');
 
     document.getElementById('mtsStatusLine').innerHTML =
-        'MTS-ALL ' +
-        `<span class="text-rose-400">${{adx.toFixed(2)}}</span> ` +
-        `<span class="${{slope >= 0 ? 'text-emerald-400' : 'text-rose-400'}}">${{slope.toFixed(2)}}</span> ` +
-        `<span class="text-blue-400">${{diP.toFixed(2)}}</span> ` +
-        `<span class="text-amber-400">${{diM.toFixed(2)}}</span> ` +
-        `<span class="text-purple-400">${{atr.toFixed(2)}}</span> ` +
-        `<span class="text-emerald-300">${{ratio.toFixed(2)}}</span> ` +
-        `<span class="text-fuchsia-300">${{mult.toFixed(2)}}</span> ` +
-        `<span class="text-cyan-300">${{er.toFixed(2)}}</span> ` +
-        `<span class="text-white">${{c14.toFixed(2)}}</span>`;
+        '<span class="text-slate-200">MTS-ALL</span> ' +
+        `<span style="color:#f43f5e">${{adx.toFixed(2)}}</span> ` +
+        `<span style="color:${{slope >= 0 ? '#22c55e' : '#ef4444'}}">${{slope.toFixed(2)}}</span> ` +
+        `<span style="color:#3b82f6">${{diP.toFixed(2)}}</span> ` +
+        `<span style="color:#f59e0b">${{diM.toFixed(2)}}</span> ` +
+        `<span style="color:#60a5fa">${{atr.toFixed(2)}}</span> ` +
+        `<span style="color:#4ade80">${{ratio.toFixed(2)}}</span> ` +
+        `<span style="color:#38bdf8">${{mult.toFixed(2)}}</span> ` +
+        `<span style="color:#10b981">${{er.toFixed(2)}}</span> ` +
+        `<span style="color:#eab308">${{c14.toFixed(2)}}</span>`;
 
     const elCross = document.getElementById('tblCross');
     if (diP >= diM) {{
@@ -777,35 +777,35 @@ function updateIndicatorTableAndHeaders(vals) {{
         elCross.style.color = '#f23645';
     }}
     const elAdx = document.getElementById('tblAdx');
-    elAdx.textContent = 'ADX ' + adx.toFixed(1) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
-    elAdx.style.color = '#e91e63';
+    elAdx.textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
+    elAdx.style.color = '#06b6d4';
     const elDi = document.getElementById('tblDi');
     elDi.textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
     elDi.style.color = '#ffffff';
     const elSlope = document.getElementById('tblSlope');
     elSlope.textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
-    elSlope.style.color = slope >= 0 ? '#4caf50' : '#f23645';
+    elSlope.style.color = slope >= 0 ? '#4ade80' : '#f43f5e';
 
     const elVol = document.getElementById('tblVol');
     if (ratio >= 1.2) {{
         elVol.textContent = 'Vol: High';
-        elVol.style.color = '#ff9800';
+        elVol.style.color = '#f59e0b';
     }} else if (ratio <= 0.8) {{
         elVol.textContent = 'Vol: Low';
-        elVol.style.color = '#4caf50';
+        elVol.style.color = '#4ade80';
     }} else {{
         elVol.textContent = 'Vol: Normal';
-        elVol.style.color = '#ffffff';
+        elVol.style.color = '#e2e8f0';
     }}
     const elAtr = document.getElementById('tblAtr');
     elAtr.textContent = 'ATR 14: ' + atr.toFixed(2);
-    elAtr.style.color = '#9c27b0';
+    elAtr.style.color = '#3b82f6';
     const elRatio = document.getElementById('tblRatio');
     elRatio.textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
-    elRatio.style.color = '#4caf50';
+    elRatio.style.color = '#84cc16';
     const elMult = document.getElementById('tblMult');
     elMult.textContent = 'Mult: ' + mult.toFixed(2);
-    elMult.style.color = '#ab47bc';
+    elMult.style.color = '#06b6d4';
 
     const elVrState = document.getElementById('tblVrState');
     const elVrVal = document.getElementById('tblVrVal');
@@ -825,7 +825,7 @@ function updateIndicatorTableAndHeaders(vals) {{
     }}
     const elEr = document.getElementById('tblEr');
     elEr.textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
-    elEr.style.color = '#4caf50';
+    elEr.style.color = '#10b981';
 
     const elHurstState = document.getElementById('tblHurstState');
     const elHurstVal = document.getElementById('tblHurstVal');
@@ -855,7 +855,7 @@ function updateIndicatorTableAndHeaders(vals) {{
     const elChopState = document.getElementById('tblChopState');
     const elChopVal = document.getElementById('tblChopVal');
     elChopVal.textContent = 'CHOP ' + c14.toFixed(2);
-    elChopVal.style.color = '#2962ff';
+    elChopVal.style.color = '#3b82f6';
     if (c14 >= 61.8) {{
         elChopState.textContent = 'CHOP: Choppy';
         elChopState.style.color = '#f23645';
