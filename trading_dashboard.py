@@ -25,21 +25,22 @@ st.markdown(
 SB_URL = "https://koxflndxaetxpnijsoxt.supabase.co"
 SB_ANON = "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ"
 
-TW_SRC = "https://cdn.tailwindcss.com"
-CJ_SRC = "https://cdn.jsdelivr.net/npm/chart.js"
-GF_SRC = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
-TV_SRC = "https://s3.tradingview.com/tv.js"
+TW_URL = "https://cdn.tailwindcss.com"
+CJ_URL = "https://cdn.jsdelivr.net/npm/chart.js"
+TV_URL = "https://s3.tradingview.com/tv.js"
+GF_URL = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
 
-html_head = (
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
-    '<meta charset="UTF-8">\n'
-    '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n'
-    f'<script src="{TW_SRC}"></script>\n'
-    f'<script src="{CJ_SRC}"></script>\n'
-    f'<script src="{TV_SRC}"></script>\n'
-    f'<link href="{GF_SRC}" rel="stylesheet">\n'
-    """<style>
-    :root {
+page_code = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script src="{TW_URL}"></script>
+<script src="{CJ_URL}"></script>
+<script src="{TV_URL}"></script>
+<link href="{GF_URL}" rel="stylesheet">
+<style>
+    :root {{
         --bg-dark: #050811;
         --panel-bg: rgba(11, 17, 32, 0.92);
         --border-glow: rgba(0, 240, 255, 0.24);
@@ -47,9 +48,9 @@ html_head = (
         --purple: #b537f2;
         --pink: #ff2a6d;
         --emerald: #10b981;
-    }
-    * { box-sizing: border-box; }
-    body {
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
         margin: 0;
         background-color: var(--bg-dark);
         background-image:
@@ -63,26 +64,26 @@ html_head = (
         min-height: 100vh;
         overflow-x: hidden;
         overflow-y: auto;
-    }
-    .font-orbitron { font-family: 'Orbitron', sans-serif; }
-    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
-    .glass-panel {
+    }}
+    .font-orbitron {{ font-family: 'Orbitron', sans-serif; }}
+    .font-mono-tech {{ font-family: 'JetBrains Mono', monospace; }}
+    .glass-panel {{
         background: var(--panel-bg);
         backdrop-filter: blur(12px);
         border: 1px solid var(--border-glow);
         box-shadow: 0 0 25px rgba(0, 0, 0, 0.65), inset 0 0 15px rgba(0, 240, 255, 0.03);
         border-radius: 12px;
         position: relative;
-    }
-    .glass-panel::before {
+    }}
+    .glass-panel::before {{
         content: '';
         position: absolute;
         top: -1px; left: 20px; right: 20px; height: 1px;
         background: linear-gradient(90deg, transparent, var(--cyan), transparent);
         opacity: 0.6;
-    }
-    .cyan-glow { text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
-    .jammed-overlay {
+    }}
+    .cyan-glow {{ text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }}
+    .jammed-overlay {{
         background: repeating-linear-gradient(
             -45deg,
             rgba(255, 42, 109, 0.16),
@@ -90,8 +91,8 @@ html_head = (
             rgba(15, 23, 42, 0.90) 12px,
             rgba(15, 23, 42, 0.90) 24px
         );
-    }
-    .drag-divider {
+    }}
+    .drag-divider {{
         height: 11px;
         background: #0f172a;
         border-left: 1px solid #1e293b;
@@ -103,18 +104,18 @@ html_head = (
         transition: background 0.15s;
         user-select: none;
         touch-action: none;
-    }
-    .drag-divider:hover, .drag-divider.active-drag {
+    }}
+    .drag-divider:hover, .drag-divider.active-drag {{
         background: rgba(0, 240, 255, 0.35);
-    }
-    .drag-divider::after {
+    }}
+    .drag-divider::after {{
         content: '•••';
         font-size: 10px;
         line-height: 1;
         letter-spacing: 4px;
         color: #00f0ff;
-    }
-    .y-axis-grip {
+    }}
+    .y-axis-grip {{
         position: absolute;
         top: 18px;
         right: 0;
@@ -123,22 +124,18 @@ html_head = (
         cursor: ns-resize;
         z-index: 15;
         touch-action: none;
-    }
-    .y-axis-grip:hover {
+    }}
+    .y-axis-grip:hover {{
         background: rgba(0, 240, 255, 0.08);
         border-left: 1px dashed rgba(0, 240, 255, 0.45);
-    }
-    body.is-dragging iframe {
+    }}
+    body.is-dragging iframe {{
         pointer-events: none !important;
-    }
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
+    }}
+    ::-webkit-scrollbar {{ width: 5px; height: 5px; }}
+    ::-webkit-scrollbar-thumb {{ background: rgba(0, 240, 255, 0.3); border-radius: 4px; }}
 </style>
 </head>
-"""
-)
-
-html_body = """
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
 
     <!-- TOP COMMAND BAR -->
@@ -153,7 +150,7 @@ html_body = """
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: 1:1 TRADINGVIEW WEBHOOK SYNC + FREE-STRETCH PANES • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: 1:1 TRADINGVIEW WEBHOOK SYNC + EXACT TV COLOR PALETTE • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -223,10 +220,10 @@ html_body = """
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-cyan-300 font-bold">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] text-amber-300 font-bold">● SYNCING TV WEBHOOK...</span>
+                    <span id="wsStatusBadge" class="text-[9px] text-amber-300 font-bold">● CONNECTING TV WEBHOOK...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-slate-400">TF:</span>
+                    <span class="text-slate-400">SYNC TF:</span>
                     <button id="tfBtn1m" onclick="changeTimeframe('1m','1')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1m</button>
                     <button id="tfBtn5m" onclick="changeTimeframe('5m','5')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">5m</button>
                     <button id="tfBtn15m" onclick="changeTimeframe('15m','15')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400">15m</button>
@@ -249,7 +246,7 @@ html_body = """
 
             <div class="relative">
                 <div class="flex items-center justify-between font-mono-tech text-[9px] text-slate-400 mb-1">
-                    <span>CHOP (12, 0) <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300"></span></span>
+                    <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300"></span></span>
                     <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1 rounded bg-slate-900 text-slate-200">--.--</span></span>
                 </div>
                 <div id="chopPaneBox" style="height: 105px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
@@ -262,7 +259,7 @@ html_body = """
 
             <div class="relative">
                 <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-slate-400 mb-1">
-                    <span id="mtsStatusLine">MTS-ALL --.-- --.-- --.-- --.-- --.-- --.--</span>
+                    <span id="mtsStatusLine">MTS-ALL --.--</span>
                     <span>DI+ • DI- • ADX <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button></span>
                 </div>
                 <div id="mtsPaneBox" style="height: 130px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
@@ -271,22 +268,39 @@ html_body = """
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono-tech text-[9px] bg-slate-950/70 border border-slate-800/80 rounded p-2">
-                <div id="tblCross" class="text-emerald-300">Bullish Cross: DI+ ↑ above DI-</div>
-                <div id="tblVol" class="text-slate-300">Vol: Normal</div>
-                <div id="tblAdx" class="text-slate-300">ADX --.- | Weak</div>
-                <div id="tblDi" class="text-slate-300">DI+ --.- | DI- --.-</div>
-                <div id="tblSlope" class="text-slate-300">Slope --.---</div>
-                <div id="tblAtr" class="text-slate-300">ATR 14: --.--</div>
-                <div id="tblRatio" class="text-slate-300">Ratio: --.--x</div>
-                <div id="tblMult" class="text-slate-300">Mult: --.--</div>
-                <div id="tblVrVal" class="text-slate-300">VR --.--</div>
-                <div id="tblVrState" class="text-slate-300">VR: Mean-Rev</div>
-                <div id="tblEr" class="text-slate-300">ER --.-- (--%)</div>
-                <div id="tblHurstVal" class="text-slate-300">H --.--</div>
-                <div id="tblHurstState" class="text-slate-300">Hurst: Mean-Rev</div>
-                <div id="tblChopVal" class="text-slate-300">CHOP --.--</div>
-                <div id="tblChopState" class="text-slate-300">CHOP: Transition</div>
+            <div class="overflow-x-auto rounded border border-slate-800/80 bg-slate-950/70 p-2">
+                <table class="w-full border-collapse text-center font-mono-tech text-[9.5px] leading-snug">
+                    <tbody class="divide-y divide-slate-800/60">
+                        <tr>
+                            <td id="tblCross" class="py-1 px-1.5 text-left text-emerald-400">Bearish Cross: DI- ↑ above DI+</td>
+                            <td id="tblVol" class="py-1 px-1.5 text-white">Vol: Normal</td>
+                            <td id="tblVrState" class="py-1 px-1.5 text-emerald-400">VR: Trending</td>
+                            <td id="tblHurstState" class="py-1 px-1.5 text-slate-400">Hurst: Random Walk</td>
+                            <td id="tblChopState" class="py-1 px-1.5 text-emerald-400">CHOP: Trending</td>
+                        </tr>
+                        <tr>
+                            <td id="tblAdx" class="py-1 px-1.5 text-left text-pink-400">ADX --.-- | Weak</td>
+                            <td id="tblAtr" class="py-1 px-1.5 text-purple-400">ATR 14: --.--</td>
+                            <td id="tblVrVal" class="py-1 px-1.5 text-emerald-400">VR --.--</td>
+                            <td id="tblHurstVal" class="py-1 px-1.5 text-slate-400">H --.--</td>
+                            <td id="tblChopVal" class="py-1 px-1.5 text-blue-400">CHOP --.--</td>
+                        </tr>
+                        <tr>
+                            <td id="tblDi" class="py-1 px-1.5 text-left text-white">DI+ --.- | DI- --.-</td>
+                            <td id="tblRatio" class="py-1 px-1.5 text-emerald-400">Ratio: --.--x</td>
+                            <td id="tblEr" class="py-1 px-1.5 text-emerald-400">ER --.-- (--%)</td>
+                            <td class="py-1 px-1.5 text-slate-500">&lt;0.35 MR | &gt;0.65 TR</td>
+                            <td class="py-1 px-1.5 text-slate-500">&lt;38.2 TR | &gt;61.8 CH</td>
+                        </tr>
+                        <tr>
+                            <td id="tblSlope" class="py-1 px-1.5 text-left text-slate-300">Slope --.---</td>
+                            <td id="tblMult" class="py-1 px-1.5 text-purple-300">Mult: --.--</td>
+                            <td class="py-1 px-1.5 text-slate-500">q=5 | ER=10</td>
+                            <td class="py-1 px-1.5 text-slate-500">Lag 2/10</td>
+                            <td class="py-1 px-1.5 text-slate-500">Len 14</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -297,9 +311,9 @@ html_body = """
                     <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</h2>
                     <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
                 </div>
-                <table class="w-full font-mono-tech text-[10px] border-collapse">
+                <table class="w-full text-left font-mono-tech text-[10px] border-collapse">
                     <thead>
-                        <tr class="text-slate-400 border-b border-slate-800 text-left">
+                        <tr class="text-slate-400 border-b border-slate-800">
                             <th class="py-1">VARIABLE</th>
                             <th class="py-1 text-right">VALUE</th>
                             <th class="py-1 text-right">RULE</th>
@@ -330,7 +344,7 @@ html_body = """
         <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-3 relative overflow-hidden">
             <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-sm font-bold text-rose-300 mb-1">SYSTEM JAMMED // CIRCUIT BREAKER ACTIVE</div>
-                <p id="jamReasonText" class="font-mono-tech text-[10px] text-rose-100 mb-3">RULE 2.2 BREACHED (-2.0% Daily Loss) OR MAX DAILY SETUPS REACHED.</p>
+                <p id="jamReasonText" class="font-mono-tech text-[10px] text-rose-100 mb-3">RULE 2.2 BREACHED (-2.0% Daily Loss) OR MAX DAILY SETUPS REACHED. MT5 Execution Locked Until Next Session.</p>
                 <button onclick="resetState()" class="px-3 py-1 rounded bg-rose-500/30 border border-rose-400 text-white font-mono-tech text-[10px] font-bold">SIMULATE NEXT SESSION RESET</button>
             </div>
             <div class="flex items-center justify-between">
@@ -415,7 +429,7 @@ html_body = """
                 <span id="p5CountBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 / 3 TRADES</span>
             </div>
             <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
-                <table class="w-full font-mono-tech text-[9px] text-left">
+                <table class="w-full text-left font-mono-tech text-[9px] whitespace-nowrap">
                     <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
                         <tr>
                             <th class="py-1.5 px-2">#</th>
@@ -484,19 +498,15 @@ html_body = """
         </section>
     </div>
 
-</body>
-"""
+<script>
+const SB_URL = "{SB_URL}";
+const SB_ANON = "{SB_ANON}";
 
-html_scripts = (
-    '<script>\n'
-    f'const SB_URL = "{SB_URL}";\n'
-    f'const SB_ANON = "{SB_ANON}";\n'
-    """
-function renderTradingView(tvInterval) {
+function renderTradingView(tvInterval) {{
     const container = document.getElementById('tv_clean_chart');
     if (!container || typeof TradingView === 'undefined') return;
     container.innerHTML = '';
-    new TradingView.widget({
+    new TradingView.widget({{
         "autosize": true,
         "symbol": "PEPPERSTONE:XAUUSD",
         "interval": tvInterval,
@@ -513,17 +523,17 @@ function renderTradingView(tvInterval) {
         "save_image": true,
         "withdateranges": true,
         "container_id": "tv_clean_chart"
-    });
-}
+    }});
+}}
 renderTradingView("1");
 
-setInterval(() => {
+setInterval(() => {{
     const now = new Date();
     const el = document.getElementById('mytClock');
-    if (el) el.textContent = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' });
-}, 1000);
+    if (el) el.textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
+}}, 1000);
 
-function startSplitDrag(e, topId, botId, barId) {
+function startSplitDrag(e, topId, botId, barId) {{
     e.preventDefault();
     document.body.classList.add('is-dragging');
     const barEl = document.getElementById(barId);
@@ -533,7 +543,7 @@ function startSplitDrag(e, topId, botId, barId) {
     const startY = e.touches ? e.touches.item(0).clientY : e.clientY;
     const startTopH = topEl.offsetHeight;
     const startBotH = botEl.offsetHeight;
-    function onMove(ev) {
+    function onMove(ev) {{
         const curY = ev.touches ? ev.touches.item(0).clientY : ev.clientY;
         const dy = curY - startY;
         const total = startTopH + startBotH;
@@ -543,22 +553,22 @@ function startSplitDrag(e, topId, botId, barId) {
         botEl.style.height = newBot + 'px';
         chopChart.resize();
         mtsChart.resize();
-    }
-    function onEnd() {
+    }}
+    function onEnd() {{
         document.body.classList.remove('is-dragging');
         barEl.classList.remove('active-drag');
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onEnd);
         window.removeEventListener('touchmove', onMove);
         window.removeEventListener('touchend', onEnd);
-    }
+    }}
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchmove', onMove, {{ passive: false }});
     window.addEventListener('touchend', onEnd);
-}
+}}
 
-function startSingleDrag(e, boxId, barId) {
+function startSingleDrag(e, boxId, barId) {{
     e.preventDefault();
     document.body.classList.add('is-dragging');
     const barEl = document.getElementById(barId);
@@ -566,47 +576,45 @@ function startSingleDrag(e, boxId, barId) {
     const boxEl = document.getElementById(boxId);
     const startY = e.touches ? e.touches.item(0).clientY : e.clientY;
     const startH = boxEl.offsetHeight;
-    function onMove(ev) {
+    function onMove(ev) {{
         const curY = ev.touches ? ev.touches.item(0).clientY : ev.clientY;
         const dy = curY - startY;
         boxEl.style.height = Math.max(55, Math.min(480, startH + dy)) + 'px';
         mtsChart.resize();
-    }
-    function onEnd() {
+    }}
+    function onEnd() {{
         document.body.classList.remove('is-dragging');
         barEl.classList.remove('active-drag');
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onEnd);
         window.removeEventListener('touchmove', onMove);
         window.removeEventListener('touchend', onEnd);
-    }
+    }}
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchmove', onMove, {{ passive: false }});
     window.addEventListener('touchend', onEnd);
-}
+}}
 
 let barWindowCount = 95;
 let chopYRange = null;
 let mtsYRange = null;
 let lastTvPayload = null;
 
-function setBarZoom(val) {
+function setBarZoom(val) {{
     barWindowCount = parseInt(val, 10);
     document.getElementById('barZoomVal').textContent = barWindowCount;
     if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
     else if (liveBars.length >= 60) runPineMathOnBars(liveBars);
-}
-
-function handleWheelZoom(e) {
+}}
+function handleWheelZoom(e) {{
     e.preventDefault();
     const delta = e.deltaY > 0 ? 12 : -12;
     const next = Math.max(20, Math.min(240, barWindowCount + delta));
     document.getElementById('barZoomSlider').value = next;
     setBarZoom(next);
-}
-
-function startYAxisDrag(e, which) {
+}}
+function startYAxisDrag(e, which) {{
     e.preventDefault();
     document.body.classList.add('is-dragging');
     const chart = which === 'chop' ? chopChart : mtsChart;
@@ -614,65 +622,62 @@ function startYAxisDrag(e, which) {
     const mid = (yScale.min + yScale.max) / 2.0;
     const halfSpan = Math.max(1.0, (yScale.max - yScale.min) / 2.0);
     const startY = e.touches ? e.touches.item(0).clientY : e.clientY;
-    function onMove(ev) {
+    function onMove(ev) {{
         const curY = ev.touches ? ev.touches.item(0).clientY : ev.clientY;
         const dy = curY - startY;
         const factor = Math.max(0.15, Math.min(5.0, Math.exp(dy * 0.012)));
         const newHalf = halfSpan * factor;
-        const rangeObj = { min: mid - newHalf, max: mid + newHalf };
-        if (which === 'chop') {
+        const rangeObj = {{ min: mid - newHalf, max: mid + newHalf }};
+        if (which === 'chop') {{
             chopYRange = rangeObj;
             document.getElementById('chopScaleMode').textContent = '[MANUAL]';
-        } else {
+        }} else {{
             mtsYRange = rangeObj;
             document.getElementById('mtsScaleMode').textContent = '[MANUAL]';
-        }
+        }}
         applyCustomScales();
-    }
-    function onEnd() {
+    }}
+    function onEnd() {{
         document.body.classList.remove('is-dragging');
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onEnd);
         window.removeEventListener('touchmove', onMove);
         window.removeEventListener('touchend', onEnd);
-    }
+    }}
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchmove', onMove, {{ passive: false }});
     window.addEventListener('touchend', onEnd);
-}
-
-function resetYAxis(which) {
-    if (which === 'chop') {
+}}
+function resetYAxis(which) {{
+    if (which === 'chop') {{
         chopYRange = null;
         document.getElementById('chopScaleMode').textContent = '[AUTO]';
-    } else {
+    }} else {{
         mtsYRange = null;
         document.getElementById('mtsScaleMode').textContent = '[AUTO]';
-    }
+    }}
     applyCustomScales();
-}
-
-function applyCustomScales() {
-    if (chopYRange) {
+}}
+function applyCustomScales() {{
+    if (chopYRange) {{
         chopChart.options.scales.y.min = chopYRange.min;
         chopChart.options.scales.y.max = chopYRange.max;
-    } else {
+    }} else {{
         delete chopChart.options.scales.y.min;
         delete chopChart.options.scales.y.max;
-    }
+    }}
     chopChart.update('none');
-    if (mtsYRange) {
+    if (mtsYRange) {{
         mtsChart.options.scales.y.min = mtsYRange.min;
         mtsChart.options.scales.y.max = mtsYRange.max;
-    } else {
+    }} else {{
         delete mtsChart.options.scales.y.min;
         delete mtsChart.options.scales.y.max;
-    }
+    }}
     mtsChart.update('none');
-}
-
-function resetAllScales() {
+}}
+function resetAllScales() {{
     document.getElementById('tvPaneBox').style.height = '370px';
     document.getElementById('chopPaneBox').style.height = '105px';
     document.getElementById('mtsPaneBox').style.height = '130px';
@@ -682,58 +687,58 @@ function resetAllScales() {
     setBarZoom(95);
     chopChart.resize();
     mtsChart.resize();
-}
+}}
 
 let liveBars = [];
 let goldSocket = null;
 let currentTf = '1m';
 let tvSyncedActive = false;
 
-const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
+const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {{
     type: 'line',
-    data: {
+    data: {{
         labels: [],
         datasets: [
-            { data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 },
-            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [4, 4], pointRadius: 0 },
-            { data: [], borderColor: '#64748b', borderWidth: 1, borderDash: [4, 4], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            {{ data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 }},
+            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], pointRadius: 0 }},
+            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], fill: '-1', backgroundColor: 'rgba(41, 98, 255, 0.12)', pointRadius: 0 }}
         ]
-    },
-    options: {
+    }},
+    options: {{
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        plugins: { legend: { display: false } },
-        scales: {
-            x: { display: false },
-            y: { position: 'right', grace: '12%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } }
-        }
-    }
-});
+        plugins: {{ legend: {{ display: false }} }},
+        scales: {{
+            x: {{ display: false }},
+            y: {{ position: 'right', grace: '12%', grid: {{ color: '#131722' }}, ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxTicksLimit: 4 }} }}
+        }}
+    }}
+}});
 
-const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
+const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {{
     type: 'line',
-    data: {
+    data: {{
         labels: [],
         datasets: [
-            { data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.22, pointRadius: 0 },
-            { data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.22, pointRadius: 0 },
-            { data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.22, pointRadius: 0 }
+            {{ data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
+            {{ data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
+            {{ data: [], borderColor: '#f23645', borderWidth: 1.6, tension: 0.22, pointRadius: 0 }}
         ]
-    },
-    options: {
+    }},
+    options: {{
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        plugins: { legend: { display: false } },
-        scales: {
-            x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } },
-            y: { position: 'right', grace: '15%', grid: { color: '#131722' }, ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 7.5 }, maxTicksLimit: 4 } }
-        }
-    }
-});
+        plugins: {{ legend: {{ display: false }} }},
+        scales: {{
+            x: {{ grid: {{ color: '#131722' }}, ticks: {{ color: '#787b86', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 }} }},
+            y: {{ position: 'right', grace: '15%', grid: {{ color: '#131722' }}, ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxTicksLimit: 4 }} }}
+        }}
+    }}
+}});
 
-function updateIndicatorTableAndHeaders(vals) {
+function updateIndicatorTableAndHeaders(vals) {{
     const c12 = Number(vals.chop12) || 0;
     const c14 = Number(vals.chop14) || 0;
     const adx = Number(vals.adx) || 0;
@@ -746,41 +751,136 @@ function updateIndicatorTableAndHeaders(vals) {
     const vr = Number(vals.vr) || 1;
     const er = Number(vals.er) || 0;
     const hurst = Number(vals.hurst) || 0.5;
+
     document.getElementById('p1ChopVal').textContent = c12.toFixed(2);
     document.getElementById('p1ChopPill').textContent = c12.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12 >= 61.8 ? '(Choppy)' : (c12 <= 38.2 ? '(Trending)' : '(Transition)');
-    document.getElementById('mtsStatusLine').textContent =
-        'MTS-ALL ' + adx.toFixed(2) + ' ' + slope.toFixed(2) + ' ' + diP.toFixed(2) + ' ' + diM.toFixed(2) + ' ' + atr.toFixed(2) + ' ' + ratio.toFixed(2) + ' ' + mult.toFixed(2) + ' ' + er.toFixed(2) + ' ' + c14.toFixed(2);
-    document.getElementById('tblCross').textContent = diP >= diM ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
-    document.getElementById('tblVol').textContent = ratio >= 1.2 ? 'Vol: High' : (ratio <= 0.8 ? 'Vol: Low' : 'Vol: Normal');
-    document.getElementById('tblAdx').textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
-    document.getElementById('tblDi').textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
-    document.getElementById('tblSlope').textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
-    document.getElementById('tblAtr').textContent = 'ATR 14: ' + atr.toFixed(2);
-    document.getElementById('tblRatio').textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
-    document.getElementById('tblMult').textContent = 'Mult: ' + mult.toFixed(2);
-    document.getElementById('tblVrVal').textContent = 'VR ' + vr.toFixed(2);
-    document.getElementById('tblVrState').textContent = vr > 1.0 ? 'VR: Trending' : (vr < 1.0 ? 'VR: Mean-Rev' : 'VR: Random Walk');
-    document.getElementById('tblEr').textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
-    document.getElementById('tblHurstVal').textContent = 'H ' + hurst.toFixed(2);
-    document.getElementById('tblHurstState').textContent = hurst > 0.65 ? 'Hurst: Strong Trend' : (hurst > 0.55 ? 'Hurst: Trending' : (hurst < 0.35 ? 'Hurst: Strong MR' : (hurst < 0.45 ? 'Hurst: Mean-Rev' : 'Hurst: Random Walk')));
-    document.getElementById('tblChopVal').textContent = 'CHOP ' + c14.toFixed(2);
-    document.getElementById('tblChopState').textContent = c14 >= 61.8 ? 'CHOP: Choppy' : (c14 <= 38.2 ? 'CHOP: Trending' : 'CHOP: Transition');
-}
 
-function renderFromTvWebhook(row) {
+    document.getElementById('mtsStatusLine').innerHTML =
+        'MTS-ALL ' +
+        `<span class="text-rose-400">${{adx.toFixed(2)}}</span> ` +
+        `<span class="${{slope >= 0 ? 'text-emerald-400' : 'text-rose-400'}}">${{slope.toFixed(2)}}</span> ` +
+        `<span class="text-blue-400">${{diP.toFixed(2)}}</span> ` +
+        `<span class="text-amber-400">${{diM.toFixed(2)}}</span> ` +
+        `<span class="text-purple-400">${{atr.toFixed(2)}}</span> ` +
+        `<span class="text-emerald-300">${{ratio.toFixed(2)}}</span> ` +
+        `<span class="text-fuchsia-300">${{mult.toFixed(2)}}</span> ` +
+        `<span class="text-cyan-300">${{er.toFixed(2)}}</span> ` +
+        `<span class="text-white">${{c14.toFixed(2)}}</span>`;
+
+    const elCross = document.getElementById('tblCross');
+    if (diP >= diM) {{
+        elCross.textContent = 'Bullish Cross: DI+ ↑ above DI-';
+        elCross.style.color = '#4caf50';
+    }} else {{
+        elCross.textContent = 'Bearish Cross: DI- ↑ above DI+';
+        elCross.style.color = '#f23645';
+    }}
+    const elAdx = document.getElementById('tblAdx');
+    elAdx.textContent = 'ADX ' + adx.toFixed(1) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
+    elAdx.style.color = '#e91e63';
+    const elDi = document.getElementById('tblDi');
+    elDi.textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
+    elDi.style.color = '#ffffff';
+    const elSlope = document.getElementById('tblSlope');
+    elSlope.textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
+    elSlope.style.color = slope >= 0 ? '#4caf50' : '#f23645';
+
+    const elVol = document.getElementById('tblVol');
+    if (ratio >= 1.2) {{
+        elVol.textContent = 'Vol: High';
+        elVol.style.color = '#ff9800';
+    }} else if (ratio <= 0.8) {{
+        elVol.textContent = 'Vol: Low';
+        elVol.style.color = '#4caf50';
+    }} else {{
+        elVol.textContent = 'Vol: Normal';
+        elVol.style.color = '#ffffff';
+    }}
+    const elAtr = document.getElementById('tblAtr');
+    elAtr.textContent = 'ATR 14: ' + atr.toFixed(2);
+    elAtr.style.color = '#9c27b0';
+    const elRatio = document.getElementById('tblRatio');
+    elRatio.textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
+    elRatio.style.color = '#4caf50';
+    const elMult = document.getElementById('tblMult');
+    elMult.textContent = 'Mult: ' + mult.toFixed(2);
+    elMult.style.color = '#ab47bc';
+
+    const elVrState = document.getElementById('tblVrState');
+    const elVrVal = document.getElementById('tblVrVal');
+    elVrVal.textContent = 'VR ' + vr.toFixed(2);
+    if (vr > 1.0) {{
+        elVrState.textContent = 'VR: Trending';
+        elVrState.style.color = '#4caf50';
+        elVrVal.style.color = '#4caf50';
+    }} else if (vr < 1.0) {{
+        elVrState.textContent = 'VR: Mean-Rev';
+        elVrState.style.color = '#f23645';
+        elVrVal.style.color = '#f23645';
+    }} else {{
+        elVrState.textContent = 'VR: Random Walk';
+        elVrState.style.color = '#9598a1';
+        elVrVal.style.color = '#9598a1';
+    }}
+    const elEr = document.getElementById('tblEr');
+    elEr.textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
+    elEr.style.color = '#4caf50';
+
+    const elHurstState = document.getElementById('tblHurstState');
+    const elHurstVal = document.getElementById('tblHurstVal');
+    elHurstVal.textContent = 'H ' + hurst.toFixed(2);
+    if (hurst > 0.65) {{
+        elHurstState.textContent = 'Hurst: Strong Trend';
+        elHurstState.style.color = '#4caf50';
+        elHurstVal.style.color = '#4caf50';
+    }} else if (hurst > 0.55) {{
+        elHurstState.textContent = 'Hurst: Trending';
+        elHurstState.style.color = '#4caf50';
+        elHurstVal.style.color = '#4caf50';
+    }} else if (hurst < 0.35) {{
+        elHurstState.textContent = 'Hurst: Strong MR';
+        elHurstState.style.color = '#f23645';
+        elHurstVal.style.color = '#f23645';
+    }} else if (hurst < 0.45) {{
+        elHurstState.textContent = 'Hurst: Mean-Rev';
+        elHurstState.style.color = '#f23645';
+        elHurstVal.style.color = '#f23645';
+    }} else {{
+        elHurstState.textContent = 'Hurst: Random Walk';
+        elHurstState.style.color = '#9598a1';
+        elHurstVal.style.color = '#9598a1';
+    }}
+
+    const elChopState = document.getElementById('tblChopState');
+    const elChopVal = document.getElementById('tblChopVal');
+    elChopVal.textContent = 'CHOP ' + c14.toFixed(2);
+    elChopVal.style.color = '#2962ff';
+    if (c14 >= 61.8) {{
+        elChopState.textContent = 'CHOP: Choppy';
+        elChopState.style.color = '#f23645';
+    }} else if (c14 <= 38.2) {{
+        elChopState.textContent = 'CHOP: Trending';
+        elChopState.style.color = '#4caf50';
+    }} else {{
+        elChopState.textContent = 'CHOP: Transition';
+        elChopState.style.color = '#ff9800';
+    }}
+}}
+
+function renderFromTvWebhook(row) {{
     lastTvPayload = row;
     updateIndicatorTableAndHeaders(row);
     let hist = Array.isArray(row.history_json) ? row.history_json : [];
-    if (hist.length === 0) {
-        hist = [{
-            t: new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }),
+    if (hist.length === 0) {{
+        hist = [{{
+            t: new Date().toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
             chop12: Number(row.chop12),
             di_plus: Number(row.di_plus),
             di_minus: Number(row.di_minus),
             adx: Number(row.adx)
-        }];
-    }
+        }}];
+    }}
     const slice = hist.slice(-Math.min(barWindowCount, hist.length));
     const len = slice.length;
     chopChart.data.labels = slice.map(p => p.t);
@@ -793,60 +893,60 @@ function renderFromTvWebhook(row) {
     mtsChart.data.datasets.at(1).data = slice.map(p => Number(p.di_minus));
     mtsChart.data.datasets.at(2).data = slice.map(p => Number(p.adx));
     mtsChart.update('none');
-}
+}}
 
-async function pollTradingViewWebhook() {
-    try {
+async function pollTradingViewWebhook() {{
+    try {{
         const url = SB_URL + '/rest/v1/tv_indicators?id=eq.1&select=*';
-        const res = await fetch(url, {
-            headers: {
+        const res = await fetch(url, {{
+            headers: {{
                 'apikey': SB_ANON,
                 'Authorization': 'Bearer ' + SB_ANON
-            }
-        });
+            }}
+        }});
         const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
+        if (Array.isArray(rows) && rows.length > 0) {{
             const row = rows.at(0);
             const ageSec = (Date.now() - new Date(row.updated_at).getTime()) / 1000;
             const tvTfNorm = String(row.timeframe || '1').toLowerCase();
             const expectedTvPeriod = currentTf === '1m' ? '1' : (currentTf === '5m' ? '5' : (currentTf === '15m' ? '15' : (currentTf === '30m' ? '30' : (currentTf === '1h' ? '60' : (currentTf === '4h' ? '240' : 'd')))));
-            if (ageSec < 3600 && (tvTfNorm === expectedTvPeriod || tvTfNorm === currentTf)) {
+            if (ageSec < 3600 && (tvTfNorm === expectedTvPeriod || tvTfNorm === currentTf)) {{
                 tvSyncedActive = true;
                 const badge = document.getElementById('wsStatusBadge');
                 badge.textContent = '● TV 1:1 LIVE (' + currentTf.toUpperCase() + ')';
                 badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
                 renderFromTvWebhook(row);
                 return;
-            }
-        }
+            }}
+        }}
         tvSyncedActive = false;
-    } catch (e) {
+    }} catch (e) {{
         tvSyncedActive = false;
-    }
-}
+    }}
+}}
 setInterval(pollTradingViewWebhook, 1200);
 pollTradingViewWebhook();
 
-function rmaJS(arr, len) {
+function rmaJS(arr, len) {{
     const out = [arr.at(0)];
     const a = 1.0 / len;
     for (let i = 1; i < arr.length; i++) out.push(a * arr.at(i) + (1 - a) * out.at(i - 1));
     return out;
-}
-function smaJS(arr, len) {
+}}
+function smaJS(arr, len) {{
     const out = [];
-    for (let i = 0; i < arr.length; i++) {
+    for (let i = 0; i < arr.length; i++) {{
         let s = 0, c = 0;
-        for (let j = Math.max(0, i - len + 1); j <= i; j++) { s += arr.at(j); c++; }
+        for (let j = Math.max(0, i - len + 1); j <= i; j++) {{ s += arr.at(j); c++; }}
         out.push(s / c);
-    }
+    }}
     return out;
-}
-function sampleVar(vals) {
+}}
+function sampleVar(vals) {{
     const m = vals.reduce((a, b) => a + b, 0) / vals.length;
     return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
-}
-function runPineMathOnBars(bars) {
+}}
+function runPineMathOnBars(bars) {{
     if (tvSyncedActive || !bars || bars.length < 60) return;
     const n = bars.length;
     const high = bars.map(b => b.h);
@@ -855,19 +955,19 @@ function runPineMathOnBars(bars) {
     const times = bars.map(b => b.t);
     const tr = [high.at(0) - low.at(0)];
     for (let i = 1; i < n; i++) tr.push(Math.max(high.at(i) - low.at(i), Math.abs(high.at(i) - close.at(i - 1)), Math.abs(low.at(i) - close.at(i - 1))));
-    const plusDM = [];
-    const minusDM = [];
-    for (let i = 1; i < n; i++) {
+    const plusDM = [0];
+    const minusDM = [0];
+    for (let i = 1; i < n; i++) {{
         const up = high.at(i) - high.at(i - 1);
         const dn = low.at(i - 1) - low.at(i);
         plusDM.push((up > dn && up > 0) ? up : 0);
         minusDM.push((dn > up && dn > 0) ? dn : 0);
-    }
+    }}
     const trur = rmaJS(tr, 14);
     const rmaP = rmaJS(plusDM, 14);
     const rmaM = rmaJS(minusDM, 14);
-    const diPlus = smaJS(rmaP.map((p, i) => trur.at(i + 1) ? (100 * p / trur.at(i + 1)) : 0), 5);
-    const diMinus = smaJS(rmaM.map((m, i) => trur.at(i + 1) ? (100 * m / trur.at(i + 1)) : 0), 5);
+    const diPlus = smaJS(rmaP.map((p, i) => trur.at(i) ? (100 * p / trur.at(i)) : 0), 5);
+    const diMinus = smaJS(rmaM.map((m, i) => trur.at(i) ? (100 * m / trur.at(i)) : 0), 5);
     const dx = diPlus.map((p, i) => (p + diMinus.at(i)) ? (100 * Math.abs(p - diMinus.at(i)) / (p + diMinus.at(i))) : 0);
     const adx = rmaJS(dx, 14);
     const rawAtr = rmaJS(tr, 14);
@@ -892,19 +992,19 @@ function runPineMathOnBars(bars) {
     const stdS = Math.sqrt(sampleVar(diffS.slice(-50)));
     const stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
     const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
-    function calcChop(len) {
+    function calcChop(len) {{
         const out = new Array(n).fill(50);
-        for (let i = len; i < n; i++) {
+        for (let i = len; i < n; i++) {{
             let hi = -Infinity, lo = Infinity, trSum = 0;
-            for (let j = i - len + 1; j <= i; j++) {
+            for (let j = i - len + 1; j <= i; j++) {{
                 if (high.at(j) > hi) hi = high.at(j);
                 if (low.at(j) < lo) lo = low.at(j);
                 trSum += tr.at(j);
-            }
+            }}
             if (hi - lo > 0 && trSum > 0) out.splice(i, 1, 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len));
-        }
+        }}
         return out;
-    }
+    }}
     const chop12 = calcChop(12);
     const chop14 = calcChop(14);
     const tail = Math.min(barWindowCount, n);
@@ -919,7 +1019,7 @@ function runPineMathOnBars(bars) {
     mtsChart.data.datasets.at(1).data = diMinus.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.data.datasets.at(2).data = adx.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.update('none');
-    updateIndicatorTableAndHeaders({
+    updateIndicatorTableAndHeaders({{
         chop12: chop12.at(-1),
         chop14: chop14.at(-1),
         adx: adx.at(-1),
@@ -932,77 +1032,77 @@ function runPineMathOnBars(bars) {
         vr: vr,
         er: er,
         hurst: hurst
-    });
-}
+    }});
+}}
 
-async function connectLiveGoldStream(tf) {
+async function connectLiveGoldStream(tf) {{
     currentTf = tf;
-    if (goldSocket) {
-        try { goldSocket.close(); } catch (e) {}
+    if (goldSocket) {{
+        try {{ goldSocket.close(); }} catch (e) {{}}
         goldSocket = null;
-    }
-    try {
+    }}
+    try {{
         const apiDomain = ['api', 'binance', 'com'].join('.');
         const streamDomain = ['stream', 'binance', 'com:9443'].join('.');
         const apiHost = 'https://' + apiDomain + '/api/v3/klines';
         const res = await fetch(apiHost + '?symbol=PAXGUSDT&interval=' + tf + '&limit=500');
         const klines = await res.json();
-        liveBars = klines.map(k => {
+        liveBars = klines.map(k => {{
             const d = new Date(k.at(0));
-            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            return { openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) };
-        });
+            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            return {{ openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
+        }});
         runPineMathOnBars(liveBars);
         const wsHost = 'wss://' + streamDomain + '/ws/paxgusdt@kline_';
         goldSocket = new WebSocket(wsHost + tf);
-        goldSocket.onopen = () => {
-            if (!tvSyncedActive) {
+        goldSocket.onopen = () => {{
+            if (!tvSyncedActive) {{
                 const badge = document.getElementById('wsStatusBadge');
                 badge.textContent = '● FALLBACK WS (' + tf.toUpperCase() + ')';
                 badge.className = 'text-[9px] font-mono-tech text-cyan-300 font-bold';
-            }
-        };
-        goldSocket.onmessage = (event) => {
+            }}
+        }};
+        goldSocket.onmessage = (event) => {{
             const msg = JSON.parse(event.data);
             if (!msg.k || liveBars.length < 60) return;
             const k = msg.k;
             const d = new Date(k.t);
-            const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            const barObj = { openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) };
+            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            const barObj = {{ openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
             if (liveBars.at(-1).openTime === k.t) liveBars.splice(liveBars.length - 1, 1, barObj);
-            else {
+            else {{
                 liveBars.push(barObj);
                 if (liveBars.length > 500) liveBars.shift();
-            }
+            }}
             runPineMathOnBars(liveBars);
             document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
             document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
-        };
-    } catch (err) {}
-}
+        }};
+    }} catch (err) {{}}
+}}
 
-function changeTimeframe(streamTf, tvTf) {
-    ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {
+function changeTimeframe(streamTf, tvTf) {{
+    ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {{
         const btn = document.getElementById('tfBtn' + id);
         if (!btn) return;
-        if (id === streamTf) {
+        if (id === streamTf) {{
             btn.className = 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold';
-        } else {
+        }} else {{
             btn.className = 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
-        }
-    });
+        }}
+    }});
     renderTradingView(tvTf);
     connectLiveGoldStream(streamTf);
     pollTradingViewWebhook();
-}
+}}
 connectLiveGoldStream('1m');
 
 const mt5Ctx = document.getElementById('mt5ExecChart').getContext('2d');
-new Chart(mt5Ctx, {
+new Chart(mt5Ctx, {{
     type: 'line',
-    data: {
+    data: {{
         labels: ['07:36','07:37','07:38','07:39','07:40','07:41','07:42'],
-        datasets: [{
+        datasets: [{{
             label: 'XAUUSD M1',
             data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34],
             borderColor: '#00f0ff',
@@ -1011,20 +1111,20 @@ new Chart(mt5Ctx, {
             tension: 0.3,
             fill: true,
             pointRadius: 2
-        }]
-    },
-    options: {
-        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-        scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } },
-            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 8 } } }
-        }
-    }
-});
+        }}]
+    }},
+    options: {{
+        responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ display: false }} }},
+        scales: {{
+            x: {{ grid: {{ color: 'rgba(255,255,255,0.04)' }}, ticks: {{ color: '#64748b', font: {{ family: 'JetBrains Mono', size: 8 }} }} }},
+            y: {{ grid: {{ color: 'rgba(255,255,255,0.04)' }}, ticks: {{ color: '#64748b', font: {{ family: 'JetBrains Mono', size: 8 }} }} }}
+        }}
+    }}
+}});
 
 const COMM_PER_LOT = 8.88;
 const PIP_VALUE = 100.0;
-let state = {
+let state = {{
     baseline: 100000.00,
     milestoneBase: 100000.00,
     balance: 101044.20,
@@ -1040,7 +1140,7 @@ let state = {
     jamReason: '',
     stopPts: 3,
     ledger: [
-        {
+        {{
             id: 1,
             date: '2026-12-28',
             gross: 1062.85,
@@ -1051,27 +1151,27 @@ let state = {
             daily: 1044.20,
             riskDollar: 500.00,
             alert: 'PROFIT LOCK: Target Hit. Defense Telemetry.'
-        }
+        }}
     ]
-};
+}};
 
-function fmt(n) {
+function fmt(n) {{
     const sign = n < 0 ? '-' : '';
-    return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function calcLots(riskDollar, distPts) {
+    return sign + '$' + Math.abs(n).toLocaleString('en-US', {{ minimumFractionDigits: 2, maximumFractionDigits: 2 }});
+}}
+function calcLots(riskDollar, distPts) {{
     if (riskDollar <= 0) return 0;
     const raw = riskDollar / ((distPts * PIP_VALUE) + COMM_PER_LOT);
     return Math.floor(raw * 100) / 100;
-}
-function syncStop(val) {
+}}
+function syncStop(val) {{
     state.stopPts = parseInt(val, 10);
     document.getElementById('simStopPts').value = val;
     document.getElementById('defStopSelect').value = val;
     recalculateAll();
-}
+}}
 
-function recalculateAll() {
+function recalculateAll() {{
     const tierStep = 5000;
     const activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
     const bracketCap50 = Math.max(500, activeTierBase * 0.005);
@@ -1102,13 +1202,13 @@ function recalculateAll() {
     const r050 = state.balance * 0.0050;
     const r100 = state.balance * 0.0100;
     document.getElementById('list025').innerHTML = distances.map(d =>
-        `<div class="flex justify-between"><span>${d} pt</span><span class="text-slate-100">${calcLots(r025, d).toFixed(2)}</span></div>`
+        `<div class="flex justify-between"><span>${{d}} pt</span><span class="text-slate-100">${{calcLots(r025, d).toFixed(2)}}</span></div>`
     ).join('');
     document.getElementById('list050').innerHTML = distances.map(d =>
-        `<div class="flex justify-between"><span>${d} pt</span><span class="text-cyan-200">${calcLots(r050, d).toFixed(2)}</span></div>`
+        `<div class="flex justify-between"><span>${{d}} pt</span><span class="text-cyan-200">${{calcLots(r050, d).toFixed(2)}}</span></div>`
     ).join('');
     document.getElementById('list100').innerHTML = distances.map(d =>
-        `<div class="flex justify-between"><span>${d} pt</span><span class="text-purple-200">${calcLots(r100, d).toFixed(2)}</span></div>`
+        `<div class="flex justify-between"><span>${{d}} pt</span><span class="text-purple-200">${{calcLots(r100, d).toFixed(2)}}</span></div>`
     ).join('');
 
     const maxTradesAllowed = state.riskModePct === 0.25 ? 6 : 3;
@@ -1142,29 +1242,29 @@ function recalculateAll() {
     const activeLot = state.profitLocked ? b1Lot : calcLots(nextRiskDollar, state.stopPts);
     document.getElementById('mt5AutoLots').textContent = activeLot.toFixed(2);
 
-    document.getElementById('miniStopGrid').innerHTML = distances.map(d => {
+    document.getElementById('miniStopGrid').innerHTML = distances.map(d => {{
         const active = d === state.stopPts
             ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold'
             : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600';
-        return `<button onclick="syncStop(${d})" class="rounded border px-1.5 py-1 text-center transition ${active}">${d}pt<br><span class="text-white">${calcLots(b1Cash, d).toFixed(2)}</span></button>`;
-    }).join('');
+        return `<button onclick="syncStop(${{d}})" class="rounded border px-1.5 py-1 text-center transition ${{active}}">${{d}}pt<br><span class="text-white">${{calcLots(b1Cash, d).toFixed(2)}}</span></button>`;
+    }}).join('');
 
-    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
+    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {{
         const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
         const dailyCls = row.daily >= 0 ? 'text-emerald-300' : 'text-rose-300';
         return `<tr>
-            <td class="py-1.5 px-2 text-slate-400">#${row.id}</td>
-            <td class="py-1.5 px-2 text-slate-300">${row.date}</td>
-            <td class="py-1.5 px-2 text-slate-200">${fmt(row.gross)}</td>
-            <td class="py-1.5 px-2 text-amber-300">${fmt(row.fees)}</td>
-            <td class="py-1.5 px-2 ${netCls}">${fmt(row.net)}</td>
-            <td class="py-1.5 px-2 text-cyan-300">${fmt(row.bal)}</td>
-            <td class="py-1.5 px-2 text-slate-300">${fmt(row.peak)}</td>
-            <td class="py-1.5 px-2 ${dailyCls}">${fmt(row.daily)}</td>
-            <td class="py-1.5 px-2 text-purple-300">${fmt(row.riskDollar)}</td>
-            <td class="py-1.5 px-2 text-slate-300">${row.alert}</td>
+            <td class="py-1.5 px-2 text-slate-400">#${{row.id}}</td>
+            <td class="py-1.5 px-2 text-slate-300">${{row.date}}</td>
+            <td class="py-1.5 px-2 text-slate-200">${{fmt(row.gross)}}</td>
+            <td class="py-1.5 px-2 text-amber-300">${{fmt(row.fees)}}</td>
+            <td class="py-1.5 px-2 ${{netCls}}">${{fmt(row.net)}}</td>
+            <td class="py-1.5 px-2 text-cyan-300">${{fmt(row.bal)}}</td>
+            <td class="py-1.5 px-2 text-slate-300">${{fmt(row.peak)}}</td>
+            <td class="py-1.5 px-2 ${{dailyCls}}">${{fmt(row.daily)}}</td>
+            <td class="py-1.5 px-2 text-purple-300">${{fmt(row.riskDollar)}}</td>
+            <td class="py-1.5 px-2 text-slate-300">${{row.alert}}</td>
         </tr>`;
-    }).join('');
+    }}).join('');
 
     const jamOverlay = document.getElementById('mt5JamOverlay');
     const defJamOverlay = document.getElementById('defenseJamOverlay');
@@ -1174,7 +1274,7 @@ function recalculateAll() {
     const btnSell = document.getElementById('btnMt5Sell');
     const btnSim = document.getElementById('simExecBtn');
 
-    if (state.halted) {
+    if (state.halted) {{
         jamOverlay.classList.remove('hidden');
         defJamOverlay.classList.remove('hidden');
         document.getElementById('jamReasonText').textContent = state.jamReason;
@@ -1190,7 +1290,7 @@ function recalculateAll() {
         btnSell.disabled = true;
         btnSim.disabled = true;
         btnSim.classList.add('opacity-40', 'pointer-events-none');
-    } else {
+    }} else {{
         jamOverlay.classList.add('hidden');
         defJamOverlay.classList.add('hidden');
         btnBuy.disabled = false;
@@ -1201,21 +1301,21 @@ function recalculateAll() {
         document.getElementById('mt5GateStatus').className = 'text-emerald-400';
         p2Badge.textContent = 'PASS';
         p2Badge.className = 'font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
-        if (state.profitLocked) {
+        if (state.profitLocked) {{
             topBadge.textContent = 'PROFIT LOCK: TARGET HIT';
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
             document.getElementById('p4SysHeadline').textContent = 'PROFIT LOCK: Target Hit';
             document.getElementById('p4SysSub').textContent = '+1% Target Reached! -> Defense Telemetry';
-        } else {
+        }} else {{
             topBadge.textContent = 'STANDARD (' + state.riskModePct.toFixed(2) + '% RISK)';
             topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold';
             document.getElementById('p4SysHeadline').textContent = 'STANDARD OPERATIONS';
             document.getElementById('p4SysSub').textContent = 'Sizing at ' + state.riskModePct.toFixed(2) + '% bracket cap.';
-        }
-    }
-}
+        }}
+    }}
+}}
 
-function resolveMt5Trade() {
+function resolveMt5Trade() {{
     if (state.halted) return;
     const outcomeVal = document.getElementById('simOutcome').value;
     const activeTierBase = Math.floor(state.balance / 5000) * 5000;
@@ -1226,11 +1326,11 @@ function resolveMt5Trade() {
     const lots = Math.max(0.01, calcLots(riskDollar, state.stopPts));
     const fees = -(lots * COMM_PER_LOT);
     let gross = 0;
-    if (outcomeVal === 'breaker') {
+    if (outcomeVal === 'breaker') {{
         gross = -(state.milestoneBase * 0.02) - state.dailyPnl - fees;
-    } else {
+    }} else {{
         gross = riskDollar * parseFloat(outcomeVal);
-    }
+    }}
     const net = gross + fees;
     state.balance += net;
     state.dailyPnl += net;
@@ -1239,49 +1339,49 @@ function resolveMt5Trade() {
     if (state.profitLocked && state.bulletsLeft > 0) state.bulletsLeft -= 1;
 
     let alertText = 'STANDARD OPERATIONS';
-    if (net > 0) {
+    if (net > 0) {{
         state.winStreak += 1;
         state.lossStreak = 0;
-        if (state.riskModePct === 0.25 && state.winStreak >= 2) {
+        if (state.riskModePct === 0.25 && state.winStreak >= 2) {{
             state.riskModePct = 0.50;
             alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk';
-        }
-    } else if (net < 0) {
+        }}
+    }} else if (net < 0) {{
         state.lossStreak += 1;
         state.winStreak = 0;
-        if (state.lossStreak >= 3 || state.balance < state.baseline) {
+        if (state.lossStreak >= 3 || state.balance < state.baseline) {{
             state.riskModePct = 0.25;
             alertText = 'RULE 1.2: Scaled Down to 0.25% Risk';
-        }
-    } else {
+        }}
+    }} else {{
         alertText = 'RULE 3.3: Breakeven Streak Freeze';
-    }
+    }}
 
     const target1Pct = state.milestoneBase * 0.01;
     const trailFloor = state.milestoneBase * 0.005;
-    if (!state.profitLocked && state.dailyPnl >= target1Pct) {
+    if (!state.profitLocked && state.dailyPnl >= target1Pct) {{
         state.profitLocked = true;
         alertText = 'PROFIT LOCK: Target Hit. Defense Telemetry.';
-    } else if (state.profitLocked && state.dailyPnl <= trailFloor) {
+    }} else if (state.profitLocked && state.dailyPnl <= trailFloor) {{
         state.halted = true;
         state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.';
         alertText = 'RULE 2.1: Trailing Floor Hit -> Terminal Jammed';
-    }
-    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) {
+    }}
+    if (state.dailyPnl <= -(state.milestoneBase * 0.02)) {{
         state.halted = true;
         state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.';
         alertText = 'RULE 2.2: -2% Daily Breaker -> Terminal Jammed';
-    }
+    }}
     const maxTrades = state.riskModePct === 0.25 ? 6 : 3;
-    if (!state.halted && state.dailyTrades >= maxTrades) {
+    if (!state.halted && state.dailyTrades >= maxTrades) {{
         state.halted = true;
         state.jamReason = 'MAX DAILY SETUPS (' + maxTrades + '/' + maxTrades + ') REACHED. Terminal Locked.';
         alertText = 'MAX CAP: ' + maxTrades + ' Setups Reached -> Terminal Jammed';
-    }
+    }}
 
     const nextId = state.ledger.length + 1;
     const dateStr = new Date().toISOString().substring(0, 10);
-    state.ledger.unshift({
+    state.ledger.unshift({{
         id: nextId,
         date: dateStr,
         gross: gross,
@@ -1292,12 +1392,12 @@ function resolveMt5Trade() {
         daily: state.dailyPnl,
         riskDollar: riskDollar,
         alert: alertText
-    });
+    }});
     recalculateAll();
-}
+}}
 
-function resetState() {
-    state = {
+function resetState() {{
+    state = {{
         baseline: 100000.00,
         milestoneBase: 100000.00,
         balance: 101044.20,
@@ -1313,7 +1413,7 @@ function resetState() {
         jamReason: '',
         stopPts: 3,
         ledger: [
-            {
+            {{
                 id: 1,
                 date: '2026-12-28',
                 gross: 1062.85,
@@ -1324,14 +1424,15 @@ function resetState() {
                 daily: 1044.20,
                 riskDollar: 500.00,
                 alert: 'PROFIT LOCK: Target Hit. Defense Telemetry.'
-            }
+            }}
         ]
-    };
+    }};
     recalculateAll();
-}
+}}
 recalculateAll();
 </script>
+</body>
+</html>
 """
-)
 
-components.html(html_head + html_body + html_scripts, height=1480, scrolling=True)
+components.html(page_code, height=1480, scrolling=True)
