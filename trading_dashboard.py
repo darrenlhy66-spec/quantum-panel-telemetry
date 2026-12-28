@@ -155,6 +155,29 @@ dashboard_html = """<!DOCTYPE html>
             rgba(15, 23, 42, 0.90) 24px
         );
     }
+    .drag-divider {
+        height: 6px;
+        background: #0f172a;
+        border-left: 1px solid #1e293b;
+        border-right: 1px solid #1e293b;
+        cursor: ns-resize;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s;
+        user-select: none;
+        touch-action: none;
+    }
+    .drag-divider:hover, .drag-divider.dragging {
+        background: rgba(0, 240, 255, 0.25);
+    }
+    .drag-divider::after {
+        content: '';
+        width: 36px;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(0, 240, 255, 0.5);
+    }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 4px; }
 </style>
@@ -174,7 +197,7 @@ dashboard_html = """<!DOCTYPE html>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                         <span id="supabaseLinkBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">● SUPABASE SYNC</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: TRADINGVIEW CLEAN CHART + CHOP(12) + MTS-ALL • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: EXPANDED TRADINGVIEW + ADJUSTABLE CHOP(12) &amp; MTS-ALL • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -225,73 +248,79 @@ dashboard_html = """<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 + PANEL 2 -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <section class="glass-panel p-3.5 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-                <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                <span class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">ISOLATED FEED</span>
+    <!-- ROW 1: PANEL 1 (RESIZABLE) + PANEL 2 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <section class="glass-panel md:col-span-7 p-3.5 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
+                    <span class="text-[9.5px] font-mono-tech text-slate-400 ml-2">(Drag dividers to resize candles &amp; panes)</span>
+                </div>
+                <div class="flex items-center gap-1 font-mono-tech text-[9px]">
+                    <button onclick="setPanePreset('candles')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300">MAX CANDLES</button>
+                    <button onclick="setPanePreset('balanced')" class="px-2 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
+                    <button onclick="setPanePreset('indicators')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-300">EXPAND INDS</button>
+                </div>
             </div>
-            <div class="w-full h-36 rounded-lg border border-slate-800 bg-[#0d1117] overflow-hidden">
-                <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
-            </div>
-            <div class="overflow-x-auto rounded border border-slate-800 bg-[#0d111a] font-mono-tech text-[8.5px]">
-                <table class="w-full text-left border-collapse">
-                    <tbody class="divide-y divide-slate-800/80">
-                        <tr>
-                            <td class="p-1 text-emerald-400 font-bold">Bullish Cross: DI+ ↑</td>
-                            <td class="p-1">Vol: Normal</td><td class="p-1">VR: Mean-Rev</td>
-                            <td class="p-1">Hurst: Mean-Rev</td><td class="p-1 text-rose-400">CHOP: Choppy</td>
-                        </tr>
-                        <tr class="text-slate-400">
-                            <td class="p-1">ADX 16.06 | Weak</td>
-                            <td class="p-1">ATR 14: 1.86</td><td class="p-1">VR 0.64 • H 0.37</td>
-                            <td class="p-1">DI+ 21.5 • DI- 18.7</td><td class="p-1">ER 0.05 (5%)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="grid grid-cols-1 gap-1.5">
-                <div class="h-20 bg-black rounded-lg border border-slate-800 p-1">
+
+            <div class="flex flex-col rounded-lg border border-slate-800 overflow-hidden bg-[#0d1117]">
+                <div id="tvPaneBox" style="height: 280px;" class="w-full">
+                    <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
+                </div>
+                <div onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox')" class="drag-divider"></div>
+                <div id="chopPaneBox" style="height: 82px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
                         <span>CHOP (12, 0) 60.75</span><span>61.8 • 50.0 • 38.2</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
                 </div>
-                <div class="h-20 bg-black rounded-lg border border-slate-800 p-1">
+                <div onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" class="drag-divider"></div>
+                <div id="mtsPaneBox" style="height: 86px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
                         <span>MTS-ALL 16.06 21.51 18.75 1.86 0.64 63.76</span><span>DI+ • DI- • ADX</span>
                     </div>
                     <div class="h-14"><canvas id="mtsAllCanvas"></canvas></div>
                 </div>
             </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono-tech text-[9px] bg-slate-950/75 border border-slate-800 rounded p-2">
+                <div class="text-emerald-400 font-bold">Bullish Cross: DI+ ↑</div>
+                <div>ADX 14: 16.06 | Weak</div>
+                <div>ATR 14: 1.86 (1.2x)</div>
+                <div>VR / H: 0.64 • 0.37</div>
+                <div class="text-rose-400">CHOP: Choppy (60.75)</div>
+            </div>
         </section>
 
-        <section class="glass-panel p-3.5 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-2">
-                <span class="font-orbitron text-xs font-bold tracking-wider text-purple-300">PANEL 2 // ACCOUNT MATH OVERVIEW</span>
-                <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
-            </div>
-            <div class="overflow-x-auto">
+        <section class="glass-panel md:col-span-5 p-3.5 flex flex-col justify-between gap-2">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron text-xs font-bold tracking-wider text-purple-300">PANEL 2 // ACCOUNT MATH</span>
+                    <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
+                </div>
                 <table class="w-full text-left font-mono-tech text-[10.5px] border-collapse">
                     <thead>
                         <tr class="border-b border-slate-800 text-slate-500 text-[9px]">
                             <th class="py-1.5">VARIABLE</th>
-                            <th class="py-1.5 text-right">LIVE VALUE</th>
-                            <th class="py-1.5 text-right">FORMULA / RULE</th>
+                            <th class="py-1.5 text-right">VALUE</th>
+                            <th class="py-1.5 text-right">RULE</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-900">
-                        <tr><td class="py-1">BASELINE</td><td id="p2Base" class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1 Starting Anchor</td></tr>
-                        <tr><td class="py-1">CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-white">$101,044.20</td><td class="text-right text-slate-400">Live Balance (Dynamic PnL Sum)</td></tr>
-                        <tr><td class="py-1">PEAK EQUITY</td><td id="p2PeakEq" class="text-right text-cyan-300">$101,044.20</td><td class="text-right text-slate-400">All-Time High Watermark</td></tr>
-                        <tr><td class="py-1">BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$1,044.20</td><td class="text-right text-slate-400">Lifetime Profit (Banked Gains)</td></tr>
-                        <tr><td class="py-1">50% PROFIT FLOOR</td><td id="p2Floor" class="text-right text-amber-300">$522.10</td><td class="text-right text-slate-400">Locked Hard Floor (Rule 3.1)</td></tr>
-                        <tr><td class="py-1">PROFIT ALLOWANCE</td><td id="p2Allowance" class="text-right text-cyan-300">$522.10</td><td class="text-right text-slate-400">Buffer Left (Cash Above Floor)</td></tr>
-                        <tr><td class="py-1">ACTIVE BRACKET CAP</td><td id="p2BracketCap" class="text-right text-white">$500.00</td><td class="text-right text-slate-400">Tier Max ($) (Rule 3.4 Lock)</td></tr>
-                        <tr><td class="py-1">LOW BUFFER TRIGGER</td><td id="p2LowTrigger" class="text-right text-rose-400">$130.53</td><td class="text-right text-slate-400">Trigger Point (Rule 3.2)</td></tr>
+                        <tr><td class="py-1">BASELINE</td><td id="p2Base" class="text-right">$100,000.00</td><td class="text-right text-slate-400">Rule 1.1</td></tr>
+                        <tr><td class="py-1">CURRENT EQUITY</td><td id="p2CurEq" class="text-right text-white">$101,044.20</td><td class="text-right text-slate-400">Live Bal</td></tr>
+                        <tr><td class="py-1">PEAK EQUITY</td><td id="p2PeakEq" class="text-right text-cyan-300">$101,044.20</td><td class="text-right text-slate-400">HWM</td></tr>
+                        <tr><td class="py-1">BANKED PROFIT</td><td id="p2Banked" class="text-right text-emerald-400">$1,044.20</td><td class="text-right text-slate-400">Gains</td></tr>
+                        <tr><td class="py-1">50% FLOOR</td><td id="p2Floor" class="text-right text-amber-300">$522.10</td><td class="text-right text-slate-400">Rule 3.1</td></tr>
+                        <tr><td class="py-1">ALLOWANCE</td><td id="p2Allowance" class="text-right text-cyan-300">$522.10</td><td class="text-right text-slate-400">Buffer</td></tr>
+                        <tr><td class="py-1">BRACKET CAP</td><td id="p2BracketCap" class="text-right text-white">$500.00</td><td class="text-right text-slate-400">Rule 3.4</td></tr>
+                        <tr><td class="py-1">LOW TRIGGER</td><td id="p2LowTrigger" class="text-right text-rose-400">$130.53</td><td class="text-right text-slate-400">Rule 3.2</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2.5">
+                <div><span class="text-slate-500 text-[9px] block">EQUITY TIER</span><span id="p2TierRange" class="text-cyan-300">$100k – $105k</span></div>
+                <div><span class="text-slate-500 text-[9px] block">NEXT TIER UP</span><span id="p2NextTier" class="text-purple-300">$105,000 ($525)</span></div>
             </div>
         </section>
     </div>
@@ -446,26 +475,65 @@ dashboard_html = """<!DOCTYPE html>
 <script>
 if (typeof TradingView !== 'undefined' && TradingView.widget) {
     new TradingView.widget({
-    "autosize": true,
-    "symbol": "PEPPERSTONE:XAUUSD",
-    "interval": "240",
-    "timezone": "Asia/Kuala_Lumpur",
-    "theme": "dark",
-    "style": "1",
-    "locale": "en",
-    "backgroundColor": "#0d1117",
-    "gridColor": "rgba(255, 255, 255, 0.04)",
-    "hide_top_toolbar": false,
-    "hide_side_toolbar": false,
-    "hide_legend": false,
-    "allow_symbol_change": true,
-    "save_image": true,
-    "withdateranges": true,
-    "details": false,
-    "hotlist": false,
-    "calendar": false,
-    "container_id": "tv_clean_chart"
-});
+        autosize: true,
+        symbol: 'PEPPERSTONE:XAUUSD',
+        interval: '240',
+        timezone: 'Asia/Kuala_Lumpur',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        backgroundColor: '#0d1117',
+        gridColor: 'rgba(255, 255, 255, 0.04)',
+        hide_top_toolbar: false,
+        hide_side_toolbar: false,
+        hide_legend: false,
+        allow_symbol_change: true,
+        save_image: true,
+        withdateranges: true,
+        container_id: 'tv_clean_chart'
+    });
+}
+
+function setPanePreset(mode) {
+    const tv = document.getElementById('tvPaneBox');
+    const chop = document.getElementById('chopPaneBox');
+    const mts = document.getElementById('mtsPaneBox');
+    if (mode === 'candles') {
+        tv.style.height = '520px'; chop.style.height = '44px'; mts.style.height = '44px';
+    } else if (mode === 'indicators') {
+        tv.style.height = '290px'; chop.style.height = '145px'; mts.style.height = '155px';
+    } else {
+        tv.style.height = '280px'; chop.style.height = '82px'; mts.style.height = '86px';
+    }
+}
+
+function startDrag(e, topId, botId) {
+    e.preventDefault();
+    const topEl = document.getElementById(topId);
+    const botEl = document.getElementById(botId);
+    const startY = e.touches ? e.touches[0].clientY : e.clientY;
+    const startTopH = topEl.offsetHeight;
+    const startBotH = botEl.offsetHeight;
+    function onMove(ev) {
+        const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        const dy = curY - startY;
+        const newTop = Math.max(40, startTopH + dy);
+        const newBot = Math.max(40, startBotH - dy);
+        if (startTopH + startBotH >= 80) {
+            topEl.style.height = newTop + 'px';
+            botEl.style.height = newBot + 'px';
+        }
+    }
+    function onEnd() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onEnd);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onEnd);
+    }
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
 }
 
 function updateUtcClock() {
@@ -627,6 +695,8 @@ function recalculateAll() {
     document.getElementById('p2Allowance').textContent = fmt(profitAllowance);
     document.getElementById('p2BracketCap').textContent = fmt(bracketCap50);
     document.getElementById('p2LowTrigger').textContent = fmt(lowBufferTrigger);
+    document.getElementById('p2TierRange').textContent = `$${Math.floor(activeTierBase / 1000)}k – $${Math.floor((activeTierBase + tierStep) / 1000)}k`;
+    document.getElementById('p2NextTier').textContent = `$${(activeTierBase + tierStep).toLocaleString()} ($${((activeTierBase + tierStep) * 0.005).toFixed(0)})`;
     document.getElementById('p4Bal').textContent = fmt(state.balance);
 
     const distances = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -845,4 +915,4 @@ if (isSupabaseLive) {
 final_html = dashboard_html.replace(
     "LIVE_STATE_JSON", live_state_json
 ).replace("IS_LIVE_CONNECTED", is_live_connected)
-components.html(final_html, height=1300, scrolling=True)
+components.html(final_html, height=1440, scrolling=True)
