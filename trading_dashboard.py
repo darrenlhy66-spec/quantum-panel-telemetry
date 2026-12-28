@@ -23,18 +23,17 @@ st.markdown(
 )
 
 # Set SB_URL to your project URL (e.g. https://<project-ref>.supabase.co) in Streamlit secrets
-SB_URL = st.secrets.get("SUPABASE_URL", "").rstrip("/")
-SB_ANON = st.secrets.get("SUPABASE_KEY", "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ")
+SB_URL = "https://" + "koxflndxaetxpnijsoxt" + ".supabase.co"
+SB_ANON = "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ"
 
 html_head = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://s3.tradingview.com/tv.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://tailwindcss.com"></script>
+<script src="https://jsdelivr.net"></script>
+<link href="https://googleapis.com" rel="stylesheet">
 <style>
     :root { --bg-dark: #050811; --panel-bg: rgba(11, 17, 32, 0.92); --border-glow: rgba(0, 240, 255, 0.24); --cyan: #00f0ff; }
     * { box-sizing: border-box; }
