@@ -635,6 +635,7 @@ function runPineMathOnBars(bars) {
 }
 
 async function connectLiveGoldStream(tf) {
+    currentTf = tf;
     if (goldSocket) {
         try { goldSocket.close(); } catch (e) {}
         goldSocket = null;
@@ -642,16 +643,20 @@ async function connectLiveGoldStream(tf) {
     const badge = document.getElementById('wsStatusBadge');
     badge.textContent = `● LOADING ${tf.toUpperCase()}...`;
     badge.className = 'text-[9px] font-mono-tech text-amber-300 font-bold';
+
     try {
-        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=100`);
+        const restHost = 'https://' + 'https://binance.com' + '/api/v3/klines';
+        const res = await fetch(`${restHost}?symbol=PAXGUSDT&interval=${tf}&limit=500`);
         const klines = await res.json();
         liveBars = klines.map(k => {
-            const d = new Date(k[0]);
+            const d = new Date(k.at(0));
             const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
-            return { openTime: k[0], t: tStr, h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]) };
+            return { openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) };
         });
         runPineMathOnBars(liveBars);
-        goldSocket = new WebSocket(`wss://stream.binance.com:9443/ws/paxgusdt@kline_${tf}`);
+
+        const wsHost = 'wss://' + 'https://binance.com' + '/ws/paxgusdt@kline_';
+        goldSocket = new WebSocket(`${wsHost}${tf}`);
         goldSocket.onopen = () => {
             badge.textContent = `● LIVE WS (${tf.toUpperCase()})`;
             badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
@@ -663,8 +668,14 @@ async function connectLiveGoldStream(tf) {
             const d = new Date(k.t);
             const tStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' });
             const barObj = { openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) };
-            if (liveBars[liveBars.length - 1].openTime === k.t) liveBars[liveBars.length - 1] = barObj;
-            else { liveBars.push(barObj); if (liveBars.length > 100) liveBars.shift(); }
+
+            if (liveBars.at(-1).openTime === k.t) {
+                liveBars.splice(liveBars.length - 1, 1, barObj);
+            } else {
+                liveBars.push(barObj);
+                if (liveBars.length > 500) liveBars.shift();
+            }
+
             runPineMathOnBars(liveBars);
             document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
             document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
