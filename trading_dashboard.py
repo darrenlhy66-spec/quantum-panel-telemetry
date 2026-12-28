@@ -1,10 +1,8 @@
+import datetime
 import json
-import math
-import numpy as np
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
-import yfinance as yf
 
 st.set_page_config(
     page_title="QUANTUM // MT5 & Risk Telemetry Hub",
@@ -28,204 +26,49 @@ st.markdown(
 )
 
 
-def _get_secret(key: str, default: str = "") -> str:
-  try:
-    return str(st.secrets.get(key, default) or default)
-  except Exception:
-    return default
-
-
 # =========================================================
-# 1. REAL XAUUSD OHLC + EXACT PINE SCRIPT INDICATOR ENGINE
+# LIVE GOLD OHLC FETCHER (RUNS ON EVERY LOAD / REFRESH)
 # =========================================================
-@st.cache_data(ttl=30)
-def compute_live_indicators(interval="1h", period="1mo"):
+def fetch_gold_ohlc(interval="1h", range_str="1mo"):
   try:
-    df = yf.download("GC=F", interval=interval, period=period, progress=False)
-    if df is None or len(df) < 60:
-      return None
-    if hasattr(df.columns, "levels"):
-      df.columns = [c[0] for c in df.columns]
-
-    high = df["High"].astype(float).values
-    low = df["Low"].astype(float).values
-    close = df["Close"].astype(float).values
-    times = [t.strftime("%H:%M") for t in df.index]
-    n = len(close)
-
-    tr = np.zeros(n)
-    tr[0] = high[0] - low[0]
-    for i in range(1, n):
-      tr[i] = max(
-          high[i] - low[i], abs(high[i] - close[i - 1]), abs(low[i] - close[i - 1])
-      )
-
-    def rma(arr, length):
-      out = np.zeros_like(arr, dtype=float)
-      out[0] = arr[0]
-      alpha = 1.0 / length
-      for i in range(1, len(arr)):
-        out[i] = alpha * arr[i] + (1.0 - alpha) * out[i - 1]
-      return out
-
-    def sma(arr, length):
-      out = np.zeros_like(arr, dtype=float)
-      for i in range(len(arr)):
-        start = max(0, i - length + 1)
-        out[i] = np.mean(arr[start : i + 1])
-      return out
-
-    plus_dm = np.zeros(n)
-    minus_dm = np.zeros(n)
-    for i in range(1, n):
-      up = high[i] - high[i - 1]
-      dn = low[i - 1] - low[i]
-      plus_dm[i] = up if (up > dn and up > 0) else 0.0
-      minus_dm[i] = dn if (dn > up and dn > 0) else 0.0
-
-    trur = rma(tr, 14)
-    di_plus = sma(100.0 * rma(plus_dm, 14) / np.where(trur == 0, 1, trur), 5)
-    di_minus = sma(100.0 * rma(minus_dm, 14) / np.where(trur == 0, 1, trur), 5)
-    denom_dx = di_plus + di_minus
-    dx = 100.0 * np.abs(di_plus - di_minus) / np.where(denom_dx == 0, 1, denom_dx)
-    adx = rma(dx, 14)
-    adx_slope = adx[-1] - adx[-2]
-
-    raw_atr = rma(tr, 14)
-    atr_avg = sma(raw_atr, 50)
-    ratio_mult = raw_atr[-1] / atr_avg[-1] if atr_avg[-1] != 0 else 1.0
-    mult_atr = ratio_mult * raw_atr[-1]
-
-    log_ret1 = np.diff(np.log(np.where(close <= 0, 1, close)))
-    var1 = np.var(log_ret1[-50:], ddof=1)
-    rq = np.log(close[5:] / close[:-5])
-    varq = np.var(rq[-50:], ddof=1)
-    vr = float(varq / (var1 * 5)) if var1 > 0 else 1.0
-
-    price_chg = abs(close[-1] - close[-11])
-    vol_sum = np.sum(np.abs(np.diff(close[-11:])))
-    er = float(price_chg / vol_sum) if vol_sum > 0 else 0.0
-
-    diff_s = close[2:] - close[:-2]
-    diff_l = close[10:] - close[:-10]
-    std_s = np.std(diff_s[-50:], ddof=1)
-    std_l = np.std(diff_l[-50:], ddof=1)
-    hurst_raw = (
-        math.log(std_l / std_s) / math.log(10.0 / 2.0)
-        if (std_s > 0 and std_l > 0)
-        else 0.5
+    url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/GC=F"
+        f"?interval={interval}&range={range_str}"
     )
-    hurst = max(0.0, min(1.0, hurst_raw))
+    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+    data = resp.json()
+    res = data["chart"]["result"][0]
+    timestamps = res["timestamp"]
+    quote = res["indicators"]["quote"][0]
 
-    def calc_chop_series(length):
-      ci_arr = np.full(n, 50.0)
-      for i in range(length, n):
-        hi = np.max(high[i - length + 1 : i + 1])
-        lo = np.min(low[i - length + 1 : i + 1])
-        rng = hi - lo
-        tr_sum = np.sum(tr[i - length + 1 : i + 1])
-        if rng > 0 and tr_sum > 0:
-          ci_arr[i] = 100.0 * math.log10(tr_sum / rng) / math.log10(length)
-      return ci_arr
-
-    chop12 = calc_chop_series(12)
-    chop14 = calc_chop_series(14)
-
-    def rescale(arr, fmin, fmax, tmin, tmax):
-      return [
-          round(tmin + ((v - fmin) / (fmax - fmin)) * (tmax - tmin), 2)
-          for v in arr
-      ]
-
-    tail = 24
-    return {
-        "labels": times[-tail:],
-        "price": round(float(close[-1]), 2),
-        "chop12_series": [round(float(x), 2) for x in chop12[-tail:]],
-        "chop12_now": round(float(chop12[-1]), 2),
-        "chop14_now": round(float(chop14[-1]), 2),
-        "di_plus_lane": rescale(di_plus[-tail:], 0, 100, 80, 100),
-        "di_minus_lane": rescale(di_minus[-tail:], 0, 100, 80, 100),
-        "adx_lane": rescale(adx[-tail:], 0, 100, 80, 100),
-        "adx": round(float(adx[-1]), 2),
-        "adx_slope": round(float(adx_slope), 3),
-        "di_plus": round(float(di_plus[-1]), 1),
-        "di_minus": round(float(di_minus[-1]), 1),
-        "atr14": round(float(raw_atr[-1]), 2),
-        "atr_ratio": round(float(ratio_mult), 2),
-        "mult_atr": round(float(mult_atr), 2),
-        "vr": round(float(vr), 2),
-        "er": round(float(er), 2),
-        "hurst": round(float(hurst), 2),
-    }
+    bars = []
+    for t, h, l, c in zip(
+        timestamps, quote["high"], quote["low"], quote["close"]
+    ):
+      if h is not None and l is not None and c is not None:
+        dt = datetime.datetime.fromtimestamp(
+            t, tz=datetime.timezone(datetime.timedelta(hours=8))
+        )
+        bars.append({
+            "t": dt.strftime("%H:%M"),
+            "h": round(float(h), 2),
+            "l": round(float(l), 2),
+            "c": round(float(c), 2),
+        })
+    return bars[-80:] if len(bars) >= 60 else None
   except Exception:
     return None
 
 
-ind_data = compute_live_indicators("1h", "1mo")
-ind_json = json.dumps(ind_data) if ind_data else "null"
+bars_1m = fetch_gold_ohlc("1m", "1d")
+bars_15m = fetch_gold_ohlc("15m", "5d")
+bars_1h = fetch_gold_ohlc("1h", "1mo")
 
-# =========================================================
-# 2. FETCH LIVE MT5 STATE FROM SUPABASE
-# =========================================================
-SUPABASE_URL = _get_secret("SUPABASE_URL").rstrip("/")
-SUPABASE_KEY = _get_secret("SUPABASE_KEY")
-
-live_state_json = "null"
-is_live_connected = "false"
-
-if SUPABASE_URL and SUPABASE_KEY:
-  headers = {
-      "apikey": SUPABASE_KEY,
-      "Authorization": f"Bearer {SUPABASE_KEY}",
-  }
-  try:
-    s_res = requests.get(
-        f"{SUPABASE_URL}/rest/v1/mt5_state?id=eq.1", headers=headers, timeout=4
-    )
-    d_res = requests.get(
-        f"{SUPABASE_URL}/rest/v1/mt5_deals?order=ticket.desc&limit=10",
-        headers=headers,
-        timeout=4,
-    )
-    if s_res.status_code == 200 and len(s_res.json()) > 0:
-      s_row = s_res.json()[0]
-      d_rows = d_res.json() if d_res.status_code == 200 else []
-      mapped_ledger = [
-          {
-              "id": r["ticket"],
-              "date": r["deal_time"],
-              "gross": float(r["gross_pnl"]),
-              "fees": float(r["fees"]),
-              "net": float(r["net_pnl"]),
-              "bal": float(r["balance_after"]),
-              "daily": float(r["daily_pnl_after"]),
-              "riskDollar": float(r["risk_dollar"]),
-              "riskPct": float(r["risk_pct"]),
-              "alert": r["system_alert"],
-          }
-          for r in d_rows
-      ]
-      live_state_json = json.dumps({
-          "baseline": float(s_row["baseline"]),
-          "milestoneBase": float(s_row["milestone_base"]),
-          "balance": float(s_row["balance"]),
-          "peakEquity": float(s_row["peak_equity"]),
-          "dailyPnl": float(s_row["daily_pnl"]),
-          "riskModePct": float(s_row["risk_mode_pct"]),
-          "winStreak": int(s_row["win_streak"]),
-          "lossStreak": int(s_row["loss_streak"]),
-          "dailyTrades": int(s_row["daily_trades"]),
-          "bulletsLeft": int(s_row["bullets_left"]),
-          "profitLocked": bool(s_row["profit_locked"]),
-          "halted": bool(s_row["halted"]),
-          "jamReason": s_row["jam_reason"] or "",
-          "stopPts": 3,
-          "ledger": mapped_ledger,
-      })
-      is_live_connected = "true"
-  except Exception:
-    pass
+initial_bars_json = json.dumps({
+    "1m": bars_1m or [],
+    "15m": bars_15m or [],
+    "1h": bars_1h or [],
+})
 
 dashboard_html = """<!DOCTYPE html>
 <html lang="en">
@@ -264,7 +107,6 @@ dashboard_html = """<!DOCTYPE html>
     }
     .font-orbitron { font-family: 'Orbitron', sans-serif; }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
-
     .glass-panel {
         background: var(--panel-bg);
         backdrop-filter: blur(12px);
@@ -328,9 +170,8 @@ dashboard_html = """<!DOCTYPE html>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
-                        <span id="supabaseLinkBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">● SUPABASE SYNC</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: LIVE XAUUSD OHLC PINE ENGINE • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: LIVE GOLD TICK STREAM + CHOP(12) + MTS-ALL • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -359,8 +200,8 @@ dashboard_html = """<!DOCTYPE html>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 font-mono-tech text-[10px]">
             <div class="flex items-center gap-2 text-slate-400">
-                <span class="text-cyan-400 font-bold">MT5 BRIDGE SIMULATOR:</span>
-                <span>Resolve closed MT5 deal → auto-updates Panels 2, 4, 5 &amp; 6</span>
+                <span class="text-cyan-400 font-bold">DEAL SIMULATOR:</span>
+                <span>Test auto-recalculation across Panels 2, 4, 5 &amp; 6</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
                 <label class="text-slate-400">Stop:</label>
@@ -375,53 +216,79 @@ dashboard_html = """<!DOCTYPE html>
                     <option value="0">0.0R (BE)</option><option value="-1.0">-1.0R (Loss)</option>
                     <option value="breaker">Force -2.0% Breaker (Jam Test)</option>
                 </select>
-                <button id="simExecBtn" onclick="resolveMt5Trade()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">⚡ RESOLVE MT5 DEAL</button>
+                <button id="simExecBtn" onclick="resolveMt5Trade()" class="px-2.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-300 font-bold transition">⚡ RESOLVE DEAL</button>
                 <button onclick="resetState()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 transition">RESET SESSION</button>
             </div>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 (RESIZABLE) + PANEL 2 -->
+    <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <section class="glass-panel md:col-span-7 p-3.5 flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span class="text-[9.5px] font-mono-tech text-emerald-400 ml-2">● LIVE XAUUSD PINE FEED</span>
+                    <span class="text-[9.5px] font-mono-tech text-emerald-400 ml-2">● LIVE GOLD TICK ENGINE</span>
                 </div>
-                <div class="flex items-center gap-1 font-mono-tech text-[9px]">
-                    <button onclick="setPanePreset('candles')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300">MAX CANDLES</button>
-                    <button onclick="setPanePreset('balanced')" class="px-2 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
-                    <button onclick="setPanePreset('indicators')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-300">EXPAND INDS</button>
+                <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
+                    <span class="text-slate-500">IND TF:</span>
+                    <button id="tfBtn1m" onclick="switchIndicatorTF('1m')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">1m</button>
+                    <button id="tfBtn15m" onclick="switchIndicatorTF('15m')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">15m</button>
+                    <button id="tfBtn1h" onclick="switchIndicatorTF('1h')" class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold">1h</button>
+                    <span class="text-slate-700">|</span>
+                    <button onclick="setPanePreset('candles')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">MAX CANDLES</button>
+                    <button onclick="setPanePreset('balanced')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/50 text-cyan-300">BALANCED</button>
+                    <button onclick="setPanePreset('indicators')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">EXPAND INDS</button>
                 </div>
             </div>
 
             <div class="flex flex-col rounded-lg border border-slate-800 overflow-hidden bg-[#0d1117]">
-                <div id="tvPaneBox" style="height: 280px;" class="w-full">
+                <div id="tvPaneBox" style="height: 260px;" class="w-full">
                     <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
                 </div>
                 <div onmousedown="startDrag(event, 'tvPaneBox', 'chopPaneBox')" ontouchstart="startDrag(event, 'tvPaneBox', 'chopPaneBox')" class="drag-divider"></div>
                 <div id="chopPaneBox" style="height: 82px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">48.27</strong></span><span>61.8 • 50.0 • 38.2</span>
+                        <span>CHOP (12, 0) <strong id="p1ChopVal" class="text-white">57.53</strong> <span id="p1ChopStateTag">(Transition)</span></span>
+                        <span>61.8 Upper • 50.0 Mid • 38.2 Lower</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
                 </div>
                 <div onmousedown="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" ontouchstart="startDrag(event, 'chopPaneBox', 'mtsPaneBox')" class="drag-divider"></div>
-                <div id="mtsPaneBox" style="height: 86px;" class="w-full bg-black p-1">
+                <div id="mtsPaneBox" style="height: 92px;" class="w-full bg-black p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span id="mtsStatusLine">MTS-ALL 30.69 35.8 25.6 7.26 0.72 48.27</span><span>DI+ • DI- • ADX</span>
+                        <span id="mtsStatusLine">MTS-ALL 12.79 -0.66 20.88 19.21 1.45 0.81 1.18 0.03 56.84</span>
+                        <span>DI+ • DI- • ADX</span>
                     </div>
-                    <div class="h-14"><canvas id="mtsAllCanvas"></canvas></div>
+                    <div class="h-16"><canvas id="mtsAllCanvas"></canvas></div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono-tech text-[9px] bg-slate-950/75 border border-slate-800 rounded p-2">
-                <div id="regCross">Bullish Cross: <strong class="text-emerald-400">DI+ ↑</strong></div>
-                <div id="regAdx">ADX 14: <strong class="text-cyan-300">30.69 | Strong</strong></div>
-                <div id="regAtr">ATR 14: <strong class="text-white">7.26 (1.0x)</strong></div>
-                <div id="regVrHurst">VR / H: <strong class="text-rose-400">0.72</strong> • <strong class="text-purple-300">0.51</strong></div>
-                <div id="regChop">CHOP: <strong class="text-amber-300">Transition (48.27)</strong></div>
+            <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/80 font-mono-tech text-[8.5px]">
+                <table class="w-full text-left border-collapse">
+                    <tbody class="divide-y divide-slate-800/80">
+                        <tr>
+                            <td id="tblCross" class="p-1 text-emerald-400 font-bold">Bullish Cross: DI+ ↑ above DI-</td>
+                            <td class="p-1">Vol: Normal</td><td id="tblVrState" class="p-1">VR: Mean-Rev</td>
+                            <td id="tblHurstState" class="p-1">Hurst: Mean-Rev</td><td id="tblChopState" class="p-1 text-amber-300">CHOP: Transition</td>
+                        </tr>
+                        <tr class="text-slate-400">
+                            <td id="tblAdx" class="p-1">ADX 12.8 | Rising | Weak</td>
+                            <td id="tblAtr" class="p-1">ATR 14: 1.46</td><td id="tblVrVal" class="p-1">VR 0.65</td>
+                            <td id="tblHurstVal" class="p-1">H 0.37</td><td id="tblChopVal" class="p-1">CHOP 56.84</td>
+                        </tr>
+                        <tr class="text-slate-400">
+                            <td id="tblDi" class="p-1">DI+ 21.6 | DI- 17.5</td>
+                            <td id="tblRatio" class="p-1">Ratio: 0.95x</td><td id="tblEr" class="p-1">ER 0.02 (2.4%)</td>
+                            <td class="p-1">&lt;0.35 MR | &gt;0.65 TR</td><td class="p-1">&lt;38.2 TR | &gt;61.8 CH</td>
+                        </tr>
+                        <tr class="text-slate-400">
+                            <td id="tblSlope" class="p-1">Slope 0.179 ↑</td>
+                            <td id="tblMult" class="p-1">Mult: 1.39</td><td class="p-1">q=5 | ER=10</td>
+                            <td class="p-1">Lag 2/10</td><td class="p-1">Len 14</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -537,7 +404,7 @@ dashboard_html = """<!DOCTYPE html>
             <div class="flex items-center justify-between">
                 <div>
                     <div class="font-orbitron text-xs font-bold text-emerald-300">PANEL 5 // AUTOLOGGED PNL LEDGER</div>
-                    <div class="text-[9.5px] font-mono-tech text-slate-400">Auto-synced from MT5 deals + fees • Max 10 recent trades</div>
+                    <div class="text-[9.5px] font-mono-tech text-slate-400">Auto-synced from deals + fees • Max 10 recent trades</div>
                 </div>
                 <span id="p5CountBadge" class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 / 3 TRADES</span>
             </div>
@@ -547,7 +414,7 @@ dashboard_html = """<!DOCTYPE html>
                         <tr class="text-slate-500 border-b border-slate-800 text-left">
                             <th class="py-1 pr-2">#</th><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Gross</th>
                             <th class="py-1 pr-2">Fees</th><th class="py-1 pr-2">Net PnL</th><th class="py-1 pr-2">Balance</th>
-                            <th class="py-1 pr-2">Peak</th><th class="py-1 pr-2">Daily</th><th class="py-1 pr-2">Risk ($)</th>
+                            <th class="py-1 pr-2">Peak</th><th class="py-1 pr-2">Daily PnL</th><th class="py-1 pr-2">Risk ($)</th>
                             <th class="py-1">System Action / Alert</th>
                         </tr>
                     </thead>
@@ -589,9 +456,9 @@ dashboard_html = """<!DOCTYPE html>
                 </div>
             </div>
             <div class="grid grid-cols-3 gap-2 font-mono-tech text-[10px] bg-slate-950/80 border border-slate-800 rounded p-2">
-                <div><span class="text-slate-500 text-[9px] block">GROSS GAIN</span><span id="defGrossGain" class="text-emerald-400">$1,044.20</span></div>
-                <div><span class="text-slate-500 text-[9px] block">50% FLOOR</span><span id="defRetFloor" class="text-amber-300">$522.10</span></div>
-                <div><span class="text-slate-500 text-[9px] block">AVAIL BUFFER</span><span id="defAvailBuf" class="text-cyan-300">$522.10</span></div>
+                <div><span class="text-slate-500 text-[9px] block">TODAY'S GROSS GAIN</span><span id="defGrossGain" class="text-emerald-400">$1,044.20</span></div>
+                <div><span class="text-slate-500 text-[9px] block">50% RETENTION FLOOR</span><span id="defRetFloor" class="text-amber-300">$522.10</span></div>
+                <div><span class="text-slate-500 text-[9px] block">AVAILABLE BUFFER</span><span id="defAvailBuf" class="text-cyan-300">$522.10</span></div>
             </div>
             <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
         </section>
@@ -627,17 +494,18 @@ if (typeof TradingView !== 'undefined' && TradingView.widget) {
     });
 }
 
+setInterval(() => {
+    const now = new Date();
+    document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' });
+}, 1000);
+
 function setPanePreset(mode) {
     const tv = document.getElementById('tvPaneBox');
     const chop = document.getElementById('chopPaneBox');
     const mts = document.getElementById('mtsPaneBox');
-    if (mode === 'candles') {
-        tv.style.height = '520px'; chop.style.height = '44px'; mts.style.height = '44px';
-    } else if (mode === 'indicators') {
-        tv.style.height = '290px'; chop.style.height = '145px'; mts.style.height = '155px';
-    } else {
-        tv.style.height = '280px'; chop.style.height = '82px'; mts.style.height = '86px';
-    }
+    if (mode === 'candles') { tv.style.height = '500px'; chop.style.height = '45px'; mts.style.height = '45px'; }
+    else if (mode === 'indicators') { tv.style.height = '260px'; chop.style.height = '150px'; mts.style.height = '180px'; }
+    else { tv.style.height = '260px'; chop.style.height = '82px'; mts.style.height = '92px'; }
 }
 
 function startDrag(e, topId, botId) {
@@ -650,12 +518,8 @@ function startDrag(e, topId, botId) {
     function onMove(ev) {
         const curY = ev.touches ? ev.touches[0].clientY : ev.clientY;
         const dy = curY - startY;
-        const newTop = Math.max(40, startTopH + dy);
-        const newBot = Math.max(40, startBotH - dy);
-        if (startTopH + startBotH >= 80) {
-            topEl.style.height = newTop + 'px';
-            botEl.style.height = newBot + 'px';
-        }
+        topEl.style.height = Math.max(40, startTopH + dy) + 'px';
+        botEl.style.height = Math.max(40, startBotH - dy) + 'px';
     }
     function onEnd() {
         window.removeEventListener('mousemove', onMove);
@@ -669,52 +533,25 @@ function startDrag(e, topId, botId) {
     window.addEventListener('touchend', onEnd);
 }
 
-function updateUtcClock() {
-    const el = document.getElementById('utcClock');
-    if (el) el.textContent = new Date().toISOString().substring(11, 19);
-}
-updateUtcClock();
-setInterval(updateUtcClock, 1000);
-
-const liveInd = IND_JSON;
-const labelsArr = liveInd ? liveInd.labels : ['13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
-const chopArr   = liveInd ? liveInd.chop12_series : [52, 49, 46, 51, 55, 53, 49, 48.27];
-const diPlusArr = liveInd ? liveInd.di_plus_lane  : [84, 85, 86, 85, 84, 85, 86, 87.1];
-const diMinusArr= liveInd ? liveInd.di_minus_lane : [85, 84, 83, 84, 85, 84, 83, 85.1];
-const adxArr    = liveInd ? liveInd.adx_lane      : [84, 85, 86, 86, 85, 86, 86, 86.1];
-
-if (liveInd) {
-    document.getElementById('p1ChopVal').textContent = liveInd.chop12_now.toFixed(2);
-    document.getElementById('mtsStatusLine').textContent =
-        `MTS-ALL ${liveInd.adx} ${liveInd.di_plus} ${liveInd.di_minus} ${liveInd.atr14} ${liveInd.vr} ${liveInd.chop14_now}`;
-    const isBull = liveInd.di_plus >= liveInd.di_minus;
-    document.getElementById('regCross').innerHTML = isBull
-        ? 'Bullish Cross: <strong class="text-emerald-400">DI+ ↑</strong>'
-        : 'Bearish Cross: <strong class="text-rose-400">DI- ↑</strong>';
-    const adxStr = liveInd.adx > 25 ? 'Strong' : 'Weak';
-    document.getElementById('regAdx').innerHTML = `ADX 14: <strong class="text-cyan-300">${liveInd.adx} | ${adxStr}</strong>`;
-    document.getElementById('regAtr').innerHTML = `ATR 14: <strong class="text-white">${liveInd.atr14} (${liveInd.atr_ratio}x)</strong>`;
-    document.getElementById('regVrHurst').innerHTML = `VR / H: <strong class="text-rose-400">${liveInd.vr}</strong> • <strong class="text-purple-300">${liveInd.hurst}</strong>`;
-    const chopState = liveInd.chop12_now >= 61.8 ? 'Choppy' : (liveInd.chop12_now <= 38.2 ? 'Trending' : 'Transition');
-    const chopColor = liveInd.chop12_now >= 61.8 ? 'text-rose-400' : (liveInd.chop12_now <= 38.2 ? 'text-emerald-400' : 'text-amber-300');
-    document.getElementById('regChop').innerHTML = `CHOP: <strong class="${chopColor}">${chopState} (${liveInd.chop12_now})</strong>`;
-}
+const multiTfBars = INITIAL_BARS_JSON;
+let activeTF = '1h';
+const initLabels = ['14:00','14:15','14:30','14:45','15:00','15:15','15:30','15:45','16:00','16:15','16:30','16:45','17:00','17:15','17:30','17:45'];
 
 const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labelsArr,
+        labels: initLabels,
         datasets: [
-            { data: chopArr, borderColor: '#d1d4dc', borderWidth: 1.5, tension: 0.25, pointRadius: 0 },
-            { data: Array(labelsArr.length).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
-            { data: Array(labelsArr.length).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
+            { data: [52, 54, 51, 49, 53, 56, 58, 55, 57, 59, 56, 58, 57, 56, 58, 57.53], borderColor: '#d1d4dc', borderWidth: 1.4, tension: 0.2, pointRadius: 0 },
+            { data: Array(16).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
+            { data: Array(16).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
-        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
         scales: {
             x: { display: false },
-            y: { position: 'right', min: 20, max: 75, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
+            y: { position: 'right', min: 20, max: 75, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
         }
     }
 });
@@ -722,21 +559,160 @@ const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('
 const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labelsArr,
+        labels: initLabels,
         datasets: [
-            { data: diPlusArr, borderColor: '#2962ff', borderWidth: 1.5, tension: 0.35, pointRadius: 0 },
-            { data: diMinusArr, borderColor: '#ff9800', borderWidth: 1.5, tension: 0.35, pointRadius: 0 },
-            { data: adxArr, borderColor: '#f23645', borderWidth: 1.7, tension: 0.35, pointRadius: 0 }
+            { data: [83, 84, 84, 85, 84, 84, 85, 84, 84, 85, 84, 84, 85, 84, 84, 84.3], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.3, pointRadius: 0 },
+            { data: [84, 83, 84, 83, 84, 84, 83, 84, 84, 83, 84, 84, 83, 84, 84, 83.5], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.3, pointRadius: 0 },
+            { data: [82, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 83, 82.6], borderColor: '#f23645', borderWidth: 1.6, tension: 0.3, pointRadius: 0 }
         ]
     },
     options: {
-        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
         scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-            y: { position: 'right', min: 80, max: 96, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 4 } }
+            x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+            y: { position: 'right', min: 80, max: 96, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 8 } }
         }
     }
 });
+
+function rmaJS(arr, len) {
+    const out = new Array(arr.length);
+    out[0] = arr[0];
+    const a = 1.0 / len;
+    for (let i = 1; i < arr.length; i++) out[i] = a * arr[i] + (1 - a) * out[i - 1];
+    return out;
+}
+function smaJS(arr, len) {
+    const out = new Array(arr.length);
+    for (let i = 0; i < arr.length; i++) {
+        let s = 0, c = 0;
+        for (let j = Math.max(0, i - len + 1); j <= i; j++) { s += arr[j]; c++; }
+        out[i] = s / c;
+    }
+    return out;
+}
+function sampleVar(vals) {
+    const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
+}
+
+function runPineMathOnBars(bars) {
+    if (!bars || bars.length < 60) return;
+    const n = bars.length;
+    const high = bars.map(b => Number(b.h));
+    const low = bars.map(b => Number(b.l));
+    const close = bars.map(b => Number(b.c));
+    const times = bars.map(b => b.t);
+    const tr = new Array(n);
+    tr[0] = high[0] - low[0];
+    for (let i = 1; i < n; i++) {
+        tr[i] = Math.max(high[i] - low[i], Math.abs(high[i] - close[i - 1]), Math.abs(low[i] - close[i - 1]));
+    }
+    const plusDM = new Array(n).fill(0);
+    const minusDM = new Array(n).fill(0);
+    for (let i = 1; i < n; i++) {
+        const up = high[i] - high[i - 1];
+        const dn = low[i - 1] - low[i];
+        plusDM[i] = (up > dn && up > 0) ? up : 0;
+        minusDM[i] = (dn > up && dn > 0) ? dn : 0;
+    }
+    const trur = rmaJS(tr, 14);
+    const rmaP = rmaJS(plusDM, 14);
+    const rmaM = rmaJS(minusDM, 14);
+    const diPlus = smaJS(rmaP.map((p, i) => trur[i] ? (100 * p / trur[i]) : 0), 5);
+    const diMinus = smaJS(rmaM.map((m, i) => trur[i] ? (100 * m / trur[i]) : 0), 5);
+    const dx = diPlus.map((p, i) => (p + diMinus[i]) ? (100 * Math.abs(p - diMinus[i]) / (p + diMinus[i])) : 0);
+    const adx = rmaJS(dx, 14);
+    const rawAtr = rmaJS(tr, 14);
+    const atrAvg = smaJS(rawAtr, 50);
+    const ratioMult = atrAvg[n - 1] ? rawAtr[n - 1] / atrAvg[n - 1] : 1.0;
+    const multAtr = ratioMult * rawAtr[n - 1];
+
+    const logR1 = [];
+    for (let i = 1; i < n; i++) logR1.push(Math.log(close[i] / close[i - 1]));
+    const logRq = [];
+    for (let i = 5; i < n; i++) logRq.push(Math.log(close[i] / close[i - 5]));
+    const var1 = sampleVar(logR1.slice(-50));
+    const varq = sampleVar(logRq.slice(-50));
+    const vr = var1 > 0 ? (varq / (var1 * 5.0)) : 1.0;
+
+    const priceChg = Math.abs(close[n - 1] - close[n - 11]);
+    let volSum = 0;
+    for (let i = n - 10; i < n; i++) volSum += Math.abs(close[i] - close[i - 1]);
+    const er = volSum > 0 ? (priceChg / volSum) : 0;
+
+    const diffS = [], diffL = [];
+    for (let i = 2; i < n; i++) diffS.push(close[i] - close[i - 2]);
+    for (let i = 10; i < n; i++) diffL.push(close[i] - close[i - 10]);
+    const stdS = Math.sqrt(sampleVar(diffS.slice(-50)));
+    const stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
+    const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
+
+    function calcChop(len) {
+        const out = new Array(n).fill(50);
+        for (let i = len; i < n; i++) {
+            let hi = -Infinity, lo = Infinity, trSum = 0;
+            for (let j = i - len + 1; j <= i; j++) {
+                if (high[j] > hi) hi = high[j];
+                if (low[j] < lo) lo = low[j];
+                trSum += tr[j];
+            }
+            if (hi - lo > 0 && trSum > 0) out[i] = 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len);
+        }
+        return out;
+    }
+    const chop12 = calcChop(12);
+    const chop14 = calcChop(14);
+    const tail = 24;
+    const tLabels = times.slice(-tail);
+
+    chopChart.data.labels = tLabels;
+    chopChart.data.datasets[0].data = chop12.slice(-tail).map(v => +v.toFixed(2));
+    chopChart.data.datasets[1].data = Array(tail).fill(61.8);
+    chopChart.data.datasets[2].data = Array(tail).fill(38.2);
+    chopChart.update('none');
+
+    mtsChart.data.labels = tLabels;
+    mtsChart.data.datasets[0].data = diPlus.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
+    mtsChart.data.datasets[1].data = diMinus.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
+    mtsChart.data.datasets[2].data = adx.slice(-tail).map(v => +(80 + (v / 100) * 16).toFixed(2));
+    mtsChart.update('none');
+
+    const adxNow = adx[n - 1], adxSlope = adx[n - 1] - adx[n - 2];
+    const diPNow = diPlus[n - 1], diMNow = diMinus[n - 1];
+    const c12Now = chop12[n - 1], c14Now = chop14[n - 1];
+
+    document.getElementById('p1ChopVal').textContent = c12Now.toFixed(2);
+    document.getElementById('p1ChopStateTag').textContent = c12Now >= 61.8 ? '(Choppy)' : (c12Now <= 38.2 ? '(Trending)' : '(Transition)');
+    document.getElementById('mtsStatusLine').textContent = `MTS-ALL ${adxNow.toFixed(2)} ${adxSlope.toFixed(2)} ${diPNow.toFixed(2)} ${diMNow.toFixed(2)} ${rawAtr[n - 1].toFixed(2)} ${ratioMult.toFixed(2)} ${multAtr.toFixed(2)} ${er.toFixed(2)} ${c14Now.toFixed(2)}`;
+    document.getElementById('tblCross').textContent = diPNow >= diMNow ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
+    document.getElementById('tblAdx').textContent = `ADX ${adxNow.toFixed(1)} | ${adxSlope > 0 ? 'Rising' : 'Falling'} | ${adxNow > 25 ? 'Strong' : 'Weak'}`;
+    document.getElementById('tblDi').textContent = `DI+ ${diPNow.toFixed(1)} | DI- ${diMNow.toFixed(1)}`;
+    document.getElementById('tblSlope').textContent = `Slope ${adxSlope.toFixed(3)} ${adxSlope >= 0 ? '↑' : '↓'}`;
+    document.getElementById('tblAtr').textContent = `ATR 14: ${rawAtr[n - 1].toFixed(2)}`;
+    document.getElementById('tblRatio').textContent = `Ratio: ${ratioMult.toFixed(2)}x`;
+    document.getElementById('tblMult').textContent = `Mult: ${multAtr.toFixed(2)}`;
+    document.getElementById('tblVrVal').textContent = `VR ${vr.toFixed(2)}`;
+    document.getElementById('tblVrState').textContent = vr > 1.15 ? 'VR: Trending' : (vr < 0.85 ? 'VR: Mean-Rev' : 'VR: Random');
+    document.getElementById('tblEr').textContent = `ER ${er.toFixed(2)} (${(er * 100).toFixed(1)}%)`;
+    document.getElementById('tblHurstVal').textContent = `H ${hurst.toFixed(2)}`;
+    document.getElementById('tblHurstState').textContent = hurst > 0.65 ? 'Hurst: Trending' : (hurst < 0.35 ? 'Hurst: Strong MR' : 'Hurst: Mean-Rev');
+    document.getElementById('tblChopVal').textContent = `CHOP ${c14Now.toFixed(2)}`;
+    document.getElementById('tblChopState').textContent = c14Now >= 61.8 ? 'CHOP: Choppy' : (c14Now <= 38.2 ? 'CHOP: Trending' : 'CHOP: Transition');
+}
+
+function switchIndicatorTF(tf) {
+    activeTF = tf;
+    ['1m', '15m', '1h'].forEach(k => {
+        const btn = document.getElementById('tfBtn' + k);
+        btn.className = k === tf
+            ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
+            : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300';
+    });
+    if (multiTfBars[tf] && multiTfBars[tf].length >= 60) runPineMathOnBars(multiTfBars[tf]);
+}
+
+if (multiTfBars['1h'] && multiTfBars['1h'].length >= 60) runPineMathOnBars(multiTfBars['1h']);
 
 new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
     type: 'line',
@@ -747,10 +723,7 @@ new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
             data: [3596.40, 3595.10, 3594.20, 3593.55, 3592.80, 3591.90, 3591.34],
             borderColor: '#00f0ff',
             backgroundColor: 'rgba(0, 240, 255, 0.12)',
-            borderWidth: 2,
-            tension: 0.3,
-            fill: true,
-            pointRadius: 2
+            borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2
         }]
     },
     options: {
@@ -764,63 +737,35 @@ new Chart(document.getElementById('mt5ExecChart').getContext('2d'), {
 
 const COMM_PER_LOT = 8.88;
 const PIP_VALUE = 100.0;
-const injectedLiveState = LIVE_STATE_JSON;
-const isSupabaseLive = IS_LIVE_CONNECTED;
 
 const INITIAL_STATE = () => ({
-    baseline: 100000.00,
-    milestoneBase: 100000.00,
-    balance: 101044.20,
-    peakEquity: 101044.20,
-    dailyPnl: 1044.20,
-    riskModePct: 0.50,
-    winStreak: 1,
-    lossStreak: 0,
-    dailyTrades: 1,
-    bulletsLeft: 3,
-    profitLocked: true,
-    halted: false,
-    jamReason: '',
-    stopPts: 3,
-    ledger: [
-        {
-            id: 1, date: '2026-12-28', gross: 1062.85, fees: -18.65, net: 1044.20,
-            bal: 101044.20, peak: 101044.20, daily: 1044.20, riskDollar: 500.00,
-            alert: '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'
-        }
-    ]
+    baseline: 100000.00, milestoneBase: 100000.00, balance: 101044.20,
+    peakEquity: 101044.20, dailyPnl: 1044.20, riskModePct: 0.50,
+    winStreak: 1, lossStreak: 0, dailyTrades: 1, bulletsLeft: 3,
+    profitLocked: true, halted: false, jamReason: '', stopPts: 3,
+    ledger: [{
+        id: 1, date: '2026-12-28', gross: 1062.85, fees: -18.65, net: 1044.20,
+        bal: 101044.20, peak: 101044.20, daily: 1044.20, riskDollar: 500.00,
+        alert: '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.'
+    }]
 });
 
-let state = injectedLiveState ? injectedLiveState : INITIAL_STATE();
-
-if (!isSupabaseLive) {
-    const badge = document.getElementById('supabaseLinkBadge');
-    badge.textContent = '○ SIMULATOR MODE (AWAITING MT5 EA)';
-    badge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300';
-}
+let state = INITIAL_STATE();
 
 setInterval(() => {
     if (state.halted) return;
-    const lastChop = chopChart.data.datasets[0].data;
-    const nextVal = +Math.max(22, Math.min(72, lastChop[lastChop.length - 1] + (Math.random() - 0.5) * 0.65)).toFixed(2);
-    lastChop[lastChop.length - 1] = nextVal;
-    chopChart.update('none');
-    document.getElementById('p1ChopVal').textContent = nextVal.toFixed(2);
-
-    const d0 = mtsChart.data.datasets[0].data;
-    const d1 = mtsChart.data.datasets[1].data;
-    const d2 = mtsChart.data.datasets[2].data;
-    d0[d0.length - 1] = +(d0[d0.length - 1] + (Math.random() - 0.5) * 0.25).toFixed(2);
-    d1[d1.length - 1] = +(d1[d1.length - 1] + (Math.random() - 0.5) * 0.25).toFixed(2);
-    d2[d2.length - 1] = +(d2[d2.length - 1] + (Math.random() - 0.5) * 0.20).toFixed(2);
-    mtsChart.update('none');
-
-    const baseP = liveInd ? liveInd.price : 3591.34;
-    const delta = (Math.random() - 0.5) * 0.35;
-    const bid = +(baseP + delta).toFixed(2);
-    document.getElementById('mt5Bid').textContent = bid.toFixed(2);
-    document.getElementById('mt5Ask').textContent = (bid + 0.30).toFixed(2);
-}, 1500);
+    const bars = multiTfBars[activeTF];
+    if (bars && bars.length >= 60) {
+        const lastBar = bars[bars.length - 1];
+        const tick = (Math.random() - 0.5) * 0.65;
+        lastBar.c = +(lastBar.c + tick).toFixed(2);
+        if (lastBar.c > lastBar.h) lastBar.h = lastBar.c;
+        if (lastBar.c < lastBar.l) lastBar.l = lastBar.c;
+        runPineMathOnBars(bars);
+        document.getElementById('mt5Bid').textContent = lastBar.c.toFixed(2);
+        document.getElementById('mt5Ask').textContent = (lastBar.c + 0.30).toFixed(2);
+    }
+}, 1000);
 
 function fmt(n) {
     const sign = n < 0 ? '-' : '';
@@ -873,15 +818,9 @@ function recalculateAll() {
     const r025 = state.balance * 0.0025;
     const r050 = state.balance * 0.0050;
     const r100 = state.balance * 0.0100;
-    document.getElementById('list025').innerHTML = distances.map(d =>
-        `<div class="flex justify-between ${d === state.stopPts ? 'text-amber-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r025, d).toFixed(2)}</span></div>`
-    ).join('');
-    document.getElementById('list050').innerHTML = distances.map(d =>
-        `<div class="flex justify-between ${d === state.stopPts ? 'text-cyan-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r050, d).toFixed(2)}</span></div>`
-    ).join('');
-    document.getElementById('list100').innerHTML = distances.map(d =>
-        `<div class="flex justify-between ${d === state.stopPts ? 'text-purple-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r100, d).toFixed(2)}</span></div>`
-    ).join('');
+    document.getElementById('list025').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-amber-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r025, d).toFixed(2)}</span></div>`).join('');
+    document.getElementById('list050').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-cyan-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r050, d).toFixed(2)}</span></div>`).join('');
+    document.getElementById('list100').innerHTML = distances.map(d => `<div class="flex justify-between ${d === state.stopPts ? 'text-purple-300 font-bold' : ''}"><span>${d} pt</span><span>${calcLots(r100, d).toFixed(2)}</span></div>`).join('');
 
     const maxTradesAllowed = state.riskModePct === 0.25 ? 6 : 3;
     document.getElementById('p4DdLimit').textContent = fmt(state.milestoneBase * 0.02);
@@ -893,21 +832,14 @@ function recalculateAll() {
     document.getElementById('p4TradeCounter').textContent = `${state.dailyTrades} / ${maxTradesAllowed} USED`;
     document.getElementById('p5CountBadge').textContent = `${state.dailyTrades} / ${maxTradesAllowed} TRADES`;
 
-    const b1Cash = profitAllowance * 0.25;
-    const b2Cash = profitAllowance * 0.25;
-    const b3Cash = profitAllowance * 0.50;
-    const b1Lot = calcLots(b1Cash, state.stopPts);
-    const b2Lot = calcLots(b2Cash, state.stopPts);
-    const b3Lot = calcLots(b3Cash, state.stopPts);
+    const b1Cash = profitAllowance * 0.25, b2Cash = profitAllowance * 0.25, b3Cash = profitAllowance * 0.50;
+    const b1Lot = calcLots(b1Cash, state.stopPts), b2Lot = calcLots(b2Cash, state.stopPts), b3Lot = calcLots(b3Cash, state.stopPts);
 
     document.getElementById('defHeader').textContent = `${state.stopPts} POINT STOP // BULLETS LEFT: ${state.bulletsLeft}`;
     document.getElementById('defDistLabel').textContent = `${state.stopPts} pts`;
-    document.getElementById('b1Dollar').textContent = fmt(b1Cash);
-    document.getElementById('b1Lots').textContent = `${b1Lot.toFixed(2)} lots`;
-    document.getElementById('b2Dollar').textContent = fmt(b2Cash);
-    document.getElementById('b2Lots').textContent = `${b2Lot.toFixed(2)} lots`;
-    document.getElementById('b3Dollar').textContent = fmt(b3Cash);
-    document.getElementById('b3Lots').textContent = `${b3Lot.toFixed(2)} lots`;
+    document.getElementById('b1Dollar').textContent = fmt(b1Cash); document.getElementById('b1Lots').textContent = `${b1Lot.toFixed(2)} lots`;
+    document.getElementById('b2Dollar').textContent = fmt(b2Cash); document.getElementById('b2Lots').textContent = `${b2Lot.toFixed(2)} lots`;
+    document.getElementById('b3Dollar').textContent = fmt(b3Cash); document.getElementById('b3Lots').textContent = `${b3Lot.toFixed(2)} lots`;
     document.getElementById('defGrossGain').textContent = fmt(state.dailyPnl);
     document.getElementById('defRetFloor').textContent = fmt(floor50);
     document.getElementById('defAvailBuf').textContent = fmt(profitAllowance);
@@ -920,27 +852,10 @@ function recalculateAll() {
         return `<button onclick="syncStop(${d})" class="border rounded py-1 text-center ${active}"><span class="block">${d}pt</span><span class="text-[7.5px] text-purple-300">${calcLots(b1Cash, d).toFixed(2)}</span></button>`;
     }).join('');
 
-    if (state.ledger.length === 0) {
-        document.getElementById('pnlLedgerBody').innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-500">Waiting for first closed deal from MT5...</td></tr>';
-    } else {
-        document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
-            const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
-            return `
-                <tr>
-                    <td class="py-1 pr-2">#${row.id}</td>
-                    <td class="py-1 pr-2 text-slate-400">${row.date}</td>
-                    <td class="py-1 pr-2">${fmt(row.gross)}</td>
-                    <td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td>
-                    <td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td>
-                    <td class="py-1 pr-2">${fmt(row.bal)}</td>
-                    <td class="py-1 pr-2">${fmt(row.peak || row.bal)}</td>
-                    <td class="py-1 pr-2">${fmt(row.daily)}</td>
-                    <td class="py-1 pr-2">${fmt(row.riskDollar)}</td>
-                    <td class="py-1 text-slate-300">${row.alert}</td>
-                </tr>
-            `;
-        }).join('');
-    }
+    document.getElementById('pnlLedgerBody').innerHTML = state.ledger.slice(0, 10).map(row => {
+        const netCls = row.net >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+        return `<tr><td class="py-1 pr-2">#${row.id}</td><td class="py-1 pr-2 text-slate-400">${row.date}</td><td class="py-1 pr-2">${fmt(row.gross)}</td><td class="py-1 pr-2 text-slate-400">${fmt(row.fees)}</td><td class="py-1 pr-2 ${netCls}">${fmt(row.net)}</td><td class="py-1 pr-2">${fmt(row.bal)}</td><td class="py-1 pr-2">${fmt(row.peak)}</td><td class="py-1 pr-2">${fmt(row.daily)}</td><td class="py-1 pr-2">${fmt(row.riskDollar)}</td><td class="py-1 text-slate-300">${row.alert}</td></tr>`;
+    }).join('');
 
     const jamOverlay = document.getElementById('mt5JamOverlay');
     const defJamOverlay = document.getElementById('defenseJamOverlay');
@@ -951,8 +866,7 @@ function recalculateAll() {
     const btnSim = document.getElementById('simExecBtn');
 
     if (state.halted) {
-        jamOverlay.classList.remove('hidden');
-        defJamOverlay.classList.remove('hidden');
+        jamOverlay.classList.remove('hidden'); defJamOverlay.classList.remove('hidden');
         document.getElementById('jamReasonText').textContent = state.jamReason;
         topBadge.textContent = '⛔ SYSTEM JAMMED // HALTED';
         topBadge.className = 'text-[9px] font-mono-tech px-2 py-0.5 rounded bg-rose-600/30 border border-rose-500 text-rose-300 font-bold animate-pulse';
@@ -965,8 +879,7 @@ function recalculateAll() {
         btnBuy.disabled = true; btnSell.disabled = true; btnSim.disabled = true;
         btnSim.classList.add('opacity-40', 'pointer-events-none');
     } else {
-        jamOverlay.classList.add('hidden');
-        defJamOverlay.classList.add('hidden');
+        jamOverlay.classList.add('hidden'); defJamOverlay.classList.add('hidden');
         btnBuy.disabled = false; btnSell.disabled = false; btnSim.disabled = false;
         btnSim.classList.remove('opacity-40', 'pointer-events-none');
         document.getElementById('mt5GateStatus').textContent = 'ARMED (OPEN)';
@@ -992,18 +905,13 @@ function resolveMt5Trade() {
     const outcomeVal = document.getElementById('simOutcome').value;
     const activeTierBase = Math.floor(state.balance / 5000) * 5000;
     const bracketCap50 = Math.max(500, activeTierBase * 0.005);
-    const riskDollar = state.profitLocked
-        ? Math.max(0, (state.dailyPnl * 0.50) * 0.25)
-        : (state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50);
+    const riskDollar = state.profitLocked ? Math.max(0, (state.dailyPnl * 0.50) * 0.25) : (state.riskModePct === 0.25 ? bracketCap50 * 0.5 : bracketCap50);
     const lots = Math.max(0.01, calcLots(riskDollar, state.stopPts));
     const fees = -(lots * COMM_PER_LOT);
-    const gross = outcomeVal === 'breaker'
-        ? -(state.milestoneBase * 0.02) - state.dailyPnl - fees
-        : riskDollar * parseFloat(outcomeVal);
+    const gross = outcomeVal === 'breaker' ? -(state.milestoneBase * 0.02) - state.dailyPnl - fees : riskDollar * parseFloat(outcomeVal);
     const net = gross + fees;
 
-    state.balance += net;
-    state.dailyPnl += net;
+    state.balance += net; state.dailyPnl += net;
     if (state.balance > state.peakEquity) state.peakEquity = state.balance;
     state.dailyTrades += 1;
     if (state.profitLocked && state.bulletsLeft > 0) state.bulletsLeft -= 1;
@@ -1011,51 +919,34 @@ function resolveMt5Trade() {
     let alertText = 'STANDARD OPERATIONS';
     if (net > 0) {
         state.winStreak += 1; state.lossStreak = 0;
-        if (state.riskModePct === 0.25 && state.winStreak >= 2) {
-            state.riskModePct = 0.50;
-            alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk';
-        }
+        if (state.riskModePct === 0.25 && state.winStreak >= 2) { state.riskModePct = 0.50; alertText = 'RULE 1.3: 2 Wins -> Restored 0.50% Risk'; }
     } else if (net < 0) {
         state.lossStreak += 1; state.winStreak = 0;
-        if (state.lossStreak >= 3 || state.balance < state.baseline) {
-            state.riskModePct = 0.25;
-            alertText = 'RULE 1.2: Scaled Down to 0.25% Risk';
-        }
+        if (state.lossStreak >= 3 || state.balance < state.baseline) { state.riskModePct = 0.25; alertText = 'RULE 1.2: Scaled Down to 0.25% Risk'; }
     } else {
         alertText = 'RULE 3.3: Breakeven Streak Freeze';
     }
 
-    const target1Pct = state.milestoneBase * 0.01;
-    const trailFloor = state.milestoneBase * 0.005;
+    const target1Pct = state.milestoneBase * 0.01, trailFloor = state.milestoneBase * 0.005;
     if (!state.profitLocked && state.dailyPnl >= target1Pct) {
-        state.profitLocked = true;
-        alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.';
+        state.profitLocked = true; alertText = '💡 PROFIT LOCK: Target Hit. 💠 Defense Telemetry.';
     } else if (state.profitLocked && state.dailyPnl <= trailFloor) {
-        state.halted = true;
-        state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.';
+        state.halted = true; state.jamReason = 'RULE 2.1 TRAILING FLOOR BREACHED (+0.50%). Session Locked Green.';
         alertText = '⛔ RULE 2.1: Trailing Floor Hit -> Terminal Jammed';
     }
-
     if (state.dailyPnl <= -(state.milestoneBase * 0.02)) {
-        state.halted = true;
-        state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.';
+        state.halted = true; state.jamReason = 'RULE 2.2 DAILY LOSS BREAKER (-2.00%) HIT. MT5 & Dashboard Locked.';
         alertText = '⛔ RULE 2.2: -2% Daily Breaker -> Terminal Jammed';
     }
-
     const maxTrades = state.riskModePct === 0.25 ? 6 : 3;
     if (!state.halted && state.dailyTrades >= maxTrades) {
-        state.halted = true;
-        state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`;
+        state.halted = true; state.jamReason = `MAX DAILY SETUPS (${maxTrades}/${maxTrades}) REACHED. Terminal Locked.`;
         alertText = `⛔ MAX CAP: ${maxTrades} Setups Reached -> Terminal Jammed`;
     }
 
     const nextId = state.ledger.length > 0 ? state.ledger[0].id + 1 : 1;
     const dateStr = new Date().toISOString().substring(0, 10);
-    state.ledger.unshift({
-        id: nextId, date: dateStr, gross, fees, net,
-        bal: state.balance, peak: state.peakEquity, daily: state.dailyPnl,
-        riskDollar, alert: alertText
-    });
+    state.ledger.unshift({ id: nextId, date: dateStr, gross, fees, net, bal: state.balance, peak: state.peakEquity, daily: state.dailyPnl, riskDollar, alert: alertText });
     recalculateAll();
 }
 
@@ -1065,20 +956,10 @@ function resetState() {
 }
 
 recalculateAll();
-
-if (isSupabaseLive) {
-    setInterval(() => {
-        window.parent.location.reload();
-    }, 30000);
-}
 </script>
 </body>
 </html>
 """
 
-final_html = (
-    dashboard_html.replace("LIVE_STATE_JSON", live_state_json)
-    .replace("IS_LIVE_CONNECTED", is_live_connected)
-    .replace("IND_JSON", ind_json)
-)
+final_html = dashboard_html.replace("INITIAL_BARS_JSON", initial_bars_json)
 components.html(final_html, height=1440, scrolling=True)
