@@ -98,8 +98,8 @@ dashboard_html = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
     :root {
@@ -174,7 +174,7 @@ dashboard_html = """<!DOCTYPE html>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">💡 PROFIT LOCK: TARGET HIT</span>
                         <span id="supabaseLinkBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">● SUPABASE SYNC</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: XAUUSD + CHOP(12) + MTS-ALL • PANELS 2–6: MT5 LIVE FORMULA ENGINE • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: TRADINGVIEW CLEAN CHART + CHOP(12) + MTS-ALL • PANELS 2–6: MT5 LIVE FORMULAS • UTC <span id="utcClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -228,15 +228,12 @@ dashboard_html = """<!DOCTYPE html>
     <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <section class="glass-panel p-3.5 flex flex-col gap-2">
-            <div class="flex flex-wrap items-center justify-between gap-1">
-                <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">Gold Spot / U.S. Dollar • 1 • Pepperstone</span>
-                <div class="flex items-center gap-1.5 font-mono-tech text-[9.5px]">
-                    <span id="p1LiveClose" class="text-emerald-400 font-bold">3,599.57</span>
-                    <span class="text-slate-400">O 3,598.79 H 3,599.62 L 3,598.40</span>
-                </div>
+            <div class="flex items-center justify-between">
+                <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
+                <span class="text-[9.5px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">ISOLATED FEED</span>
             </div>
-            <div class="relative w-full h-36 rounded-lg border border-slate-800 bg-black overflow-hidden">
-                <div id="nativeCandleChart" style="width:100%; height:100%;"></div>
+            <div class="w-full h-36 rounded-lg border border-slate-800 bg-[#0d1117] overflow-hidden">
+                <div id="tv_clean_chart" style="width:100%; height:100%;"></div>
             </div>
             <div class="overflow-x-auto rounded border border-slate-800 bg-[#0d111a] font-mono-tech text-[8.5px]">
                 <table class="w-full text-left border-collapse">
@@ -244,12 +241,12 @@ dashboard_html = """<!DOCTYPE html>
                         <tr>
                             <td class="p-1 text-emerald-400 font-bold">Bullish Cross: DI+ ↑</td>
                             <td class="p-1">Vol: Normal</td><td class="p-1">VR: Mean-Rev</td>
-                            <td class="p-1">Hurst: Mean-Rev</td><td class="p-1 text-cyan-300">CHOP: Transition</td>
+                            <td class="p-1">Hurst: Mean-Rev</td><td class="p-1 text-rose-400">CHOP: Choppy</td>
                         </tr>
                         <tr class="text-slate-400">
-                            <td class="p-1">ADX 16.06 | Falling | Weak</td>
-                            <td class="p-1">ATR 14: 1.68</td><td class="p-1">VR 0.61 • H 0.37</td>
-                            <td class="p-1">DI+ 21.5 • DI- 18.7</td><td class="p-1">ER 0.22 (22.4%)</td>
+                            <td class="p-1">ADX 16.06 | Weak</td>
+                            <td class="p-1">ATR 14: 1.86</td><td class="p-1">VR 0.64 • H 0.37</td>
+                            <td class="p-1">DI+ 21.5 • DI- 18.7</td><td class="p-1">ER 0.05 (5%)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -257,13 +254,13 @@ dashboard_html = """<!DOCTYPE html>
             <div class="grid grid-cols-1 gap-1.5">
                 <div class="h-20 bg-black rounded-lg border border-slate-800 p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>CHOP (12, 0) 48.42</span><span>61.8 / 38.2 Bands</span>
+                        <span>CHOP (12, 0) 60.75</span><span>61.8 • 50.0 • 38.2</span>
                     </div>
                     <div class="h-14"><canvas id="chop12Canvas"></canvas></div>
                 </div>
                 <div class="h-20 bg-black rounded-lg border border-slate-800 p-1">
                     <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-1">
-                        <span>MTS-ALL</span><span>DI+ • DI- • ADX</span>
+                        <span>MTS-ALL 16.06 21.51 18.75 1.86 0.64 63.76</span><span>DI+ • DI- • ADX</span>
                     </div>
                     <div class="h-14"><canvas id="mtsAllCanvas"></canvas></div>
                 </div>
@@ -447,6 +444,26 @@ dashboard_html = """<!DOCTYPE html>
     </footer>
 
 <script>
+if (typeof TradingView !== 'undefined' && TradingView.widget) {
+    new TradingView.widget({
+        autosize: true,
+        symbol: 'PEPPERSTONE:XAUUSD',
+        interval: '240',
+        timezone: 'Asia/Kuala_Lumpur',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        backgroundColor: '#0d1117',
+        gridColor: 'rgba(255, 255, 255, 0.04)',
+        hide_top_toolbar: true,
+        hide_side_toolbar: true,
+        hide_legend: false,
+        allow_symbol_change: false,
+        save_image: false,
+        container_id: 'tv_clean_chart'
+    });
+}
+
 function updateUtcClock() {
     const el = document.getElementById('utcClock');
     if (el) el.textContent = new Date().toISOString().substring(11, 19);
@@ -454,62 +471,22 @@ function updateUtcClock() {
 updateUtcClock();
 setInterval(updateUtcClock, 1000);
 
-const candleEl = document.getElementById('nativeCandleChart');
-const nativeChart = LightweightCharts.createChart(candleEl, {
-    layout: {
-        background: { type: 'solid', color: '#000000' },
-        textColor: '#787b86',
-        fontFamily: 'JetBrains Mono',
-        fontSize: 8.5,
-    },
-    grid: { vertLines: { color: '#131722' }, horzLines: { color: '#131722' } },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-    rightPriceScale: { borderColor: '#2a2e39' },
-    timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false },
-});
-const candleOpts = {
-    upColor: '#089981', downColor: '#f23645',
-    borderDownColor: '#f23645', borderUpColor: '#089981',
-    wickDownColor: '#f23645', wickUpColor: '#089981',
-};
-const candleSeries = typeof nativeChart.addCandlestickSeries === 'function'
-    ? nativeChart.addCandlestickSeries(candleOpts)
-    : nativeChart.addSeries(LightweightCharts.CandlestickSeries, candleOpts);
-
-let t0 = Math.floor(Date.now() / 1000) - 65 * 60;
-let p0 = 3614.00;
-const candleBars = [];
-for (let i = 0; i < 65; i++) {
-    const open = p0;
-    const close = +(open + (Math.random() - 0.51) * 4.2).toFixed(2);
-    const high = +(Math.max(open, close) + Math.random() * 2.1).toFixed(2);
-    const low = +(Math.min(open, close) - Math.random() * 2.1).toFixed(2);
-    candleBars.push({ time: t0, open, high, low, close });
-    p0 = close;
-    t0 += 60;
-}
-candleSeries.setData(candleBars);
-nativeChart.timeScale().fitContent();
-new ResizeObserver(() => {
-    nativeChart.applyOptions({ width: candleEl.clientWidth, height: candleEl.clientHeight });
-}).observe(candleEl);
-
-const labels24 = ['10:30','10:45','11:00','11:15','11:30','11:45','12:00','12:15','12:30','12:45','13:00','13:15','13:30','13:45','14:00','14:15','14:30','14:45','15:00','15:15','15:30','15:45','16:00','16:15'];
+const labels20 = ['13:30','13:45','14:00','14:15','14:30','14:45','15:00','15:15','15:30','15:45','16:00','16:15','16:30','16:45','17:00','17:15','17:30','17:45','18:00','18:15'];
 new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labels24,
+        labels: labels20,
         datasets: [
-            { data: [39, 57, 41, 43, 56, 59, 44, 34, 61, 29, 58, 38, 42, 41, 56, 61, 53, 59, 43, 58, 41, 61, 47, 48.42], borderColor: '#d1d4dc', borderWidth: 1.3, tension: 0.2, pointRadius: 0 },
-            { data: Array(24).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
-            { data: Array(24).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.16)', pointRadius: 0 }
+            { data: [48, 52, 41, 39, 44, 53, 58, 55, 49, 43, 47, 56, 61, 57, 52, 54, 59, 62, 60, 60.75], borderColor: '#d1d4dc', borderWidth: 1.4, tension: 0.25, pointRadius: 0 },
+            { data: Array(20).fill(61.8), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], pointRadius: 0 },
+            { data: Array(20).fill(38.2), borderColor: '#787b86', borderWidth: 1, borderDash: [3,3], fill: '-1', backgroundColor: 'rgba(33, 150, 243, 0.14)', pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
         scales: {
             x: { display: false },
-            y: { position: 'right', min: 20, max: 68, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
+            y: { position: 'right', min: 20, max: 70, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 20 } }
         }
     }
 });
@@ -517,18 +494,18 @@ new Chart(document.getElementById('chop12Canvas').getContext('2d'), {
 new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {
     type: 'line',
     data: {
-        labels: labels24,
+        labels: labels20,
         datasets: [
-            { data: [83, 84, 85, 86, 86, 85, 84, 83, 83, 84, 85, 85, 84, 84, 83, 83, 84, 85, 86, 85, 84, 83, 83, 84.3], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
-            { data: [85, 84, 83, 82, 82, 83, 85, 86, 85, 84, 83, 82, 83, 84, 86, 85, 84, 83, 82, 83, 84, 85, 84, 83.7], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
-            { data: [84, 85, 86, 87, 86, 85, 84, 84, 85, 86, 85, 84, 83, 84, 85, 85, 84, 83, 84, 85, 84, 83, 83, 83.2], borderColor: '#f23645', borderWidth: 1.6, tension: 0.35, pointRadius: 0 }
+            { data: [83, 84, 85, 86, 86, 85, 84, 83, 84, 85, 86, 85, 84, 83, 84, 85, 86, 85, 84, 84.3], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
+            { data: [85, 84, 83, 82, 83, 84, 85, 86, 85, 84, 83, 84, 85, 86, 85, 84, 83, 84, 85, 83.7], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.35, pointRadius: 0 },
+            { data: [84, 85, 86, 87, 86, 85, 84, 84, 85, 86, 85, 84, 83, 84, 85, 85, 84, 83, 84, 83.2], borderColor: '#f23645', borderWidth: 1.6, tension: 0.35, pointRadius: 0 }
         ]
     },
     options: {
         responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
         scales: {
-            x: { grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
-            y: { position: 'right', min: 80, max: 92, grid: { color: '#131722' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 4 } }
+            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+            y: { position: 'right', min: 80, max: 92, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#787b86', font: { family: 'JetBrains Mono', size: 7.5 }, stepSize: 4 } }
         }
     }
 });
@@ -601,12 +578,6 @@ setInterval(() => {
     const ask = +(bid + 0.30).toFixed(2);
     document.getElementById('mt5Bid').textContent = bid.toFixed(2);
     document.getElementById('mt5Ask').textContent = ask.toFixed(2);
-    const lastBar = candleBars[candleBars.length - 1];
-    lastBar.close = +(3599.57 + delta).toFixed(2);
-    lastBar.high = Math.max(lastBar.high, lastBar.close);
-    lastBar.low = Math.min(lastBar.low, lastBar.close);
-    candleSeries.update(lastBar);
-    document.getElementById('p1LiveClose').textContent = lastBar.close.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }, 1200);
 
 function fmt(n) {
