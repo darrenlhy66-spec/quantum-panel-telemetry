@@ -27,6 +27,7 @@ SB_ANON = "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ"
 
 TW_URL = "https://cdn.tailwindcss.com"
 CJ_URL = "https://cdn.jsdelivr.net/npm/chart.js"
+SB_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 TV_URL = "https://s3.tradingview.com/tv.js"
 GF_URL = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
 
@@ -37,6 +38,7 @@ page_code = f"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script src="{TW_URL}"></script>
 <script src="{CJ_URL}"></script>
+<script src="{SB_JS_URL}"></script>
 <script src="{TV_URL}"></script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
@@ -150,7 +152,7 @@ page_code = f"""<!DOCTYPE html>
                         <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // MT5 &amp; RISK TELEMETRY HUB</h1>
                         <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PROFIT LOCK: TARGET HIT</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: 1:1 TRADINGVIEW WEBHOOK SYNC + EXACT TV COLOR PALETTE • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
+                    <p class="text-[10px] text-slate-400 font-mono-tech">PANEL 1: 1:1 TRADINGVIEW REALTIME WEBSOCKET SYNC • PANELS 2–6: AUTO-FORMULAS • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span></p>
                 </div>
             </div>
 
@@ -220,7 +222,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-cyan-300 font-bold">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] text-amber-300 font-bold">● CONNECTING TV WEBHOOK...</span>
+                    <span id="wsStatusBadge" class="text-[9px] text-amber-300 font-bold">● CONNECTING TV REALTIME...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-slate-400">SYNC TF:</span>
@@ -246,7 +248,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div class="relative">
                 <div class="flex items-center justify-between font-mono-tech text-[9px] text-slate-400 mb-1">
-                    <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300"></span></span>
+                    <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300">(Transition)</span></span>
                     <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span></span>
                 </div>
                 <div id="chopPaneBox" style="height: 105px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
@@ -268,33 +270,33 @@ page_code = f"""<!DOCTYPE html>
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded border border-slate-800/80 bg-slate-950/70 p-2">
+            <div class="overflow-x-auto rounded-lg border border-slate-800 bg-[#131722] p-2">
                 <table class="w-full border-collapse text-center font-mono-tech text-[9.5px] leading-snug">
                     <tbody class="divide-y divide-slate-800/60">
                         <tr>
-                            <td id="tblCross" class="py-1 px-1.5 text-left text-emerald-400">Bearish Cross: DI- ↑ above DI+</td>
+                            <td id="tblCross" class="py-1 px-1.5 text-left text-white">Bearish Cross: DI- ↑ above DI+</td>
                             <td id="tblVol" class="py-1 px-1.5 text-white">Vol: Normal</td>
                             <td id="tblVrState" class="py-1 px-1.5 text-emerald-400">VR: Trending</td>
                             <td id="tblHurstState" class="py-1 px-1.5 text-slate-400">Hurst: Random Walk</td>
-                            <td id="tblChopState" class="py-1 px-1.5 text-emerald-400">CHOP: Trending</td>
+                            <td id="tblChopState" class="py-1 px-1.5 text-amber-400">CHOP: Transition</td>
                         </tr>
                         <tr>
-                            <td id="tblAdx" class="py-1 px-1.5 text-left text-pink-400">ADX --.-- | Weak</td>
-                            <td id="tblAtr" class="py-1 px-1.5 text-purple-400">ATR 14: --.--</td>
+                            <td id="tblAdx" class="py-1 px-1.5 text-left text-cyan-400">ADX --.-- | Weak</td>
+                            <td id="tblAtr" class="py-1 px-1.5 text-blue-400">ATR 14: --.--</td>
                             <td id="tblVrVal" class="py-1 px-1.5 text-emerald-400">VR --.--</td>
                             <td id="tblHurstVal" class="py-1 px-1.5 text-slate-400">H --.--</td>
                             <td id="tblChopVal" class="py-1 px-1.5 text-blue-400">CHOP --.--</td>
                         </tr>
                         <tr>
                             <td id="tblDi" class="py-1 px-1.5 text-left text-white">DI+ --.- | DI- --.-</td>
-                            <td id="tblRatio" class="py-1 px-1.5 text-emerald-400">Ratio: --.--x</td>
+                            <td id="tblRatio" class="py-1 px-1.5 text-lime-400">Ratio: --.--x</td>
                             <td id="tblEr" class="py-1 px-1.5 text-emerald-400">ER --.-- (--%)</td>
                             <td class="py-1 px-1.5 text-slate-500">&lt;0.35 MR | &gt;0.65 TR</td>
                             <td class="py-1 px-1.5 text-slate-500">&lt;38.2 TR | &gt;61.8 CH</td>
                         </tr>
                         <tr>
                             <td id="tblSlope" class="py-1 px-1.5 text-left text-slate-300">Slope --.---</td>
-                            <td id="tblMult" class="py-1 px-1.5 text-purple-300">Mult: --.--</td>
+                            <td id="tblMult" class="py-1 px-1.5 text-cyan-400">Mult: --.--</td>
                             <td class="py-1 px-1.5 text-slate-500">q=5 | ER=10</td>
                             <td class="py-1 px-1.5 text-slate-500">Lag 2/10</td>
                             <td class="py-1 px-1.5 text-slate-500">Len 14</td>
@@ -480,7 +482,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="rounded border border-slate-800 bg-slate-950/80 p-2.5 font-mono-tech text-[10px] space-y-1.5">
                 <div class="flex justify-between text-cyan-300 font-bold">
                     <span id="defHeader">3 POINT STOP // BULLETS LEFT: 3</span>
-                    <span>DIST: <span id="defDistLabel">3 pts</span></span>
+                    <span id="defDistLabel">DIST: 3 pts</span>
                 </div>
                 <div class="flex justify-between text-slate-300"><span>Bullet 1 (25% Buffer):</span><span><span id="b1Dollar" class="text-emerald-300">$130.53</span> • <span id="b1Lots" class="text-cyan-300">0.42 lots</span></span></div>
                 <div class="flex justify-between text-slate-300"><span>Bullet 2 (25% Buffer):</span><span><span id="b2Dollar" class="text-emerald-300">$130.53</span> • <span id="b2Lots" class="text-cyan-300">0.42 lots</span></span></div>
@@ -501,6 +503,7 @@ page_code = f"""<!DOCTYPE html>
 <script>
 const SB_URL = "{SB_URL}";
 const SB_ANON = "{SB_ANON}";
+const TF_ROW_MAP = {{ '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 }};
 
 function renderTradingView(tvInterval) {{
     const container = document.getElementById('tv_clean_chart');
@@ -769,19 +772,17 @@ function updateIndicatorTableAndHeaders(vals) {{
         `<span style="color:#eab308">${{c14.toFixed(2)}}</span>`;
 
     const elCross = document.getElementById('tblCross');
-    if (diP >= diM) {{
-        elCross.textContent = 'Bullish Cross: DI+ ↑ above DI-';
-        elCross.style.color = '#ffffff';
-    }} else {{
-        elCross.textContent = 'Bearish Cross: DI- ↑ above DI+';
-        elCross.style.color = '#ffffff';
-    }}
+    elCross.textContent = diP >= diM ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
+    elCross.style.color = '#ffffff';
+
     const elAdx = document.getElementById('tblAdx');
     elAdx.textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
     elAdx.style.color = '#06b6d4';
+
     const elDi = document.getElementById('tblDi');
     elDi.textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
     elDi.style.color = '#ffffff';
+
     const elSlope = document.getElementById('tblSlope');
     elSlope.textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
     elSlope.style.color = slope >= 0 ? '#4ade80' : '#f43f5e';
@@ -897,7 +898,8 @@ function renderFromTvWebhook(row) {{
 
 async function pollTradingViewWebhook() {{
     try {{
-        const url = SB_URL + '/rest/v1/tv_indicators?id=eq.1&select=*';
+        const rowId = TF_ROW_MAP[currentTf] || 1;
+        const url = SB_URL + '/rest/v1/tv_indicators?id=eq.' + rowId + '&select=*';
         const res = await fetch(url, {{
             headers: {{
                 'apikey': SB_ANON,
@@ -908,9 +910,7 @@ async function pollTradingViewWebhook() {{
         if (Array.isArray(rows) && rows.length > 0) {{
             const row = rows.at(0);
             const ageSec = (Date.now() - new Date(row.updated_at).getTime()) / 1000;
-            const tvTfNorm = String(row.timeframe || '1').toLowerCase();
-            const expectedTvPeriod = currentTf === '1m' ? '1' : (currentTf === '5m' ? '5' : (currentTf === '15m' ? '15' : (currentTf === '30m' ? '30' : (currentTf === '1h' ? '60' : (currentTf === '4h' ? '240' : 'd')))));
-            if (ageSec < 3600 && (tvTfNorm === expectedTvPeriod || tvTfNorm === currentTf)) {{
+            if (ageSec < 4200 && Number(row.adx) > 0) {{
                 tvSyncedActive = true;
                 const badge = document.getElementById('wsStatusBadge');
                 badge.textContent = '● TV 1:1 LIVE (' + currentTf.toUpperCase() + ')';
@@ -924,8 +924,31 @@ async function pollTradingViewWebhook() {{
         tvSyncedActive = false;
     }}
 }}
-setInterval(pollTradingViewWebhook, 1200);
 pollTradingViewWebhook();
+setInterval(pollTradingViewWebhook, 10000);
+
+if (window.supabase && window.supabase.createClient) {{
+    const sbClient = window.supabase.createClient(SB_URL, SB_ANON);
+    sbClient
+        .channel('tv-live-stream')
+        .on(
+            'postgres_changes',
+            {{ event: '*', schema: 'public', table: 'tv_indicators' }},
+            (payload) => {{
+                const row = payload.new;
+                if (!row) return;
+                const expectedId = TF_ROW_MAP[currentTf] || 1;
+                if (Number(row.id) === expectedId && Number(row.adx) > 0) {{
+                    tvSyncedActive = true;
+                    const badge = document.getElementById('wsStatusBadge');
+                    badge.textContent = '● TV 1:1 REALTIME (' + currentTf.toUpperCase() + ')';
+                    badge.className = 'text-[9px] font-mono-tech text-emerald-400 font-bold';
+                    renderFromTvWebhook(row);
+                }}
+            }}
+        )
+        .subscribe();
+}}
 
 function rmaJS(arr, len) {{
     const out = [arr.at(0)];
@@ -1228,7 +1251,7 @@ function recalculateAll() {{
     const b2Lot = calcLots(b2Cash, state.stopPts);
     const b3Lot = calcLots(b3Cash, state.stopPts);
     document.getElementById('defHeader').textContent = state.stopPts + ' POINT STOP // BULLETS LEFT: ' + state.bulletsLeft;
-    document.getElementById('defDistLabel').textContent = state.stopPts + ' pts';
+    document.getElementById('defDistLabel').textContent = 'DIST: ' + state.stopPts + ' pts';
     document.getElementById('b1Dollar').textContent = fmt(b1Cash);
     document.getElementById('b1Lots').textContent = b1Lot.toFixed(2) + ' lots';
     document.getElementById('b2Dollar').textContent = fmt(b2Cash);
