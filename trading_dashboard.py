@@ -262,7 +262,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="relative">
                 <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-slate-400 mb-1">
                     <span id="mtsStatusLine">MTS-ALL --.--</span>
-                    <span>DI+ • DI- • ADX <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button></span>
+                    <span>DI+ • DI- • ADX • 25 <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button></span>
                 </div>
                 <div id="mtsPaneBox" style="height: 130px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
                     <canvas id="mtsAllCanvas"></canvas>
@@ -603,6 +603,11 @@ let barWindowCount = 95;
 let chopYRange = null;
 let mtsYRange = null;
 let lastTvPayload = null;
+let liveBars = [];
+let lastComputedHistory = [];
+let goldSocket = null;
+let currentTf = '1m';
+let tvSyncedActive = false;
 
 function setBarZoom(val) {{
     barWindowCount = parseInt(val, 10);
@@ -667,8 +672,8 @@ function applyCustomScales() {{
         chopChart.options.scales.y.min = chopYRange.min;
         chopChart.options.scales.y.max = chopYRange.max;
     }} else {{
-        delete chopChart.options.scales.y.min;
-        delete chopChart.options.scales.y.max;
+        chopChart.options.scales.y.min = 20;
+        chopChart.options.scales.y.max = 80;
     }}
     chopChart.update('none');
     if (mtsYRange) {{
@@ -692,19 +697,15 @@ function resetAllScales() {{
     mtsChart.resize();
 }}
 
-let liveBars = [];
-let goldSocket = null;
-let currentTf = '1m';
-let tvSyncedActive = false;
-
 const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {{
     type: 'line',
     data: {{
         labels: [],
         datasets: [
-            {{ data: [], borderColor: '#ffffff', borderWidth: 1.4, tension: 0.12, pointRadius: 0 }},
-            {{ data: [], borderColor: '#eab308', borderWidth: 1.1, borderDash: [], pointRadius: 0 }},
-            {{ data: [], borderColor: '#e2e8f0', borderWidth: 1.1, borderDash: [], fill: '-1', backgroundColor: 'rgba(15, 42, 94, 0.55)', pointRadius: 0 }}
+            {{ data: [], borderColor: '#ffffff', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#eab308', borderWidth: 1.1, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#e2e8f0', borderWidth: 1.1, fill: '-2', backgroundColor: 'rgba(15, 42, 94, 0.55)', tension: 0, pointRadius: 0 }}
         ]
     }},
     options: {{
@@ -714,7 +715,13 @@ const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('
         plugins: {{ legend: {{ display: false }} }},
         scales: {{
             x: {{ display: false }},
-            y: {{ position: 'right', grace: '12%', grid: {{ color: '#131722' }}, ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxTicksLimit: 4 }} }}
+            y: {{
+                position: 'right',
+                min: 20,
+                max: 80,
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 8 }}, stepSize: 20 }}
+            }}
         }}
     }}
 }});
@@ -724,9 +731,10 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
     data: {{
         labels: [],
         datasets: [
-            {{ data: [], borderColor: '#2962ff', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
-            {{ data: [], borderColor: '#ff9800', borderWidth: 1.4, tension: 0.22, pointRadius: 0 }},
-            {{ data: [], borderColor: '#e11d48', borderWidth: 1.8, tension: 0.22, pointRadius: 0 }}
+            {{ data: [], borderColor: '#2962ff', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#ff9800', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#e11d48', borderWidth: 2.0, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: 'rgba(255, 255, 255, 0.35)', borderWidth: 1, tension: 0, pointRadius: 0 }}
         ]
     }},
     options: {{
@@ -735,8 +743,16 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
         animation: false,
         plugins: {{ legend: {{ display: false }} }},
         scales: {{
-            x: {{ grid: {{ color: '#131722' }}, ticks: {{ color: '#787b86', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 }} }},
-            y: {{ position: 'right', grace: '15%', grid: {{ color: '#131722' }}, ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 7.5 }}, maxTicksLimit: 4 }} }}
+            x: {{
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#787b86', font: {{ family: 'JetBrains Mono', size: 8 }}, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }}
+            }},
+            y: {{
+                position: 'right',
+                grace: '10%',
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 8 }}, maxTicksLimit: 4 }}
+            }}
         }}
     }}
 }});
@@ -872,7 +888,7 @@ function updateIndicatorTableAndHeaders(vals) {{
 function renderFromTvWebhook(row) {{
     lastTvPayload = row;
     updateIndicatorTableAndHeaders(row);
-    let hist = Array.isArray(row.history_json) ? row.history_json : [];
+    let hist = Array.isArray(row.history_json) ? [...row.history_json] : [];
     if (hist.length === 0) {{
         hist = [{{
             t: new Date().toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
@@ -882,17 +898,24 @@ function renderFromTvWebhook(row) {{
             adx: Number(row.adx)
         }}];
     }}
+    if (hist.length < barWindowCount && lastComputedHistory.length > 0) {{
+        const needed = barWindowCount - hist.length;
+        const backfill = lastComputedHistory.slice(-(needed + 1), -1);
+        hist = [...backfill, ...hist];
+    }}
     const slice = hist.slice(-Math.min(barWindowCount, hist.length));
     const len = slice.length;
     chopChart.data.labels = slice.map(p => p.t);
     chopChart.data.datasets.at(0).data = slice.map(p => Number(p.chop12));
     chopChart.data.datasets.at(1).data = new Array(len).fill(61.8);
-    chopChart.data.datasets.at(2).data = new Array(len).fill(38.2);
+    chopChart.data.datasets.at(2).data = new Array(len).fill(50.0);
+    chopChart.data.datasets.at(3).data = new Array(len).fill(38.2);
     chopChart.update('none');
     mtsChart.data.labels = slice.map(p => p.t);
     mtsChart.data.datasets.at(0).data = slice.map(p => Number(p.di_plus));
     mtsChart.data.datasets.at(1).data = slice.map(p => Number(p.di_minus));
     mtsChart.data.datasets.at(2).data = slice.map(p => Number(p.adx));
+    mtsChart.data.datasets.at(3).data = new Array(len).fill(25.0);
     mtsChart.update('none');
 }}
 
@@ -925,7 +948,7 @@ async function pollTradingViewWebhook() {{
     }}
 }}
 pollTradingViewWebhook();
-setInterval(pollTradingViewWebhook, 10000);
+setInterval(pollTradingViewWebhook, 8000);
 
 if (window.supabase && window.supabase.createClient) {{
     const sbClient = window.supabase.createClient(SB_URL, SB_ANON);
@@ -970,7 +993,7 @@ function sampleVar(vals) {{
     return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
 }}
 function runPineMathOnBars(bars) {{
-    if (tvSyncedActive || !bars || bars.length < 60) return;
+    if (!bars || bars.length < 60) return;
     const n = bars.length;
     const high = bars.map(b => b.h);
     const low  = bars.map(b => b.l);
@@ -1030,17 +1053,30 @@ function runPineMathOnBars(bars) {{
     }}
     const chop12 = calcChop(12);
     const chop14 = calcChop(14);
+    lastComputedHistory = times.map((t, idx) => ({{
+        t,
+        chop12: +chop12.at(idx).toFixed(2),
+        di_plus: +diPlus.at(idx).toFixed(2),
+        di_minus: +diMinus.at(idx).toFixed(2),
+        adx: +adx.at(idx).toFixed(2)
+    }}));
+    if (tvSyncedActive) {{
+        if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
+        return;
+    }}
     const tail = Math.min(barWindowCount, n);
     const tLabels = times.slice(-tail);
     chopChart.data.labels = tLabels;
     chopChart.data.datasets.at(0).data = chop12.slice(-tail).map(v => +v.toFixed(2));
     chopChart.data.datasets.at(1).data = new Array(tail).fill(61.8);
-    chopChart.data.datasets.at(2).data = new Array(tail).fill(38.2);
+    chopChart.data.datasets.at(2).data = new Array(tail).fill(50.0);
+    chopChart.data.datasets.at(3).data = new Array(tail).fill(38.2);
     chopChart.update('none');
     mtsChart.data.labels = tLabels;
     mtsChart.data.datasets.at(0).data = diPlus.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.data.datasets.at(1).data = diMinus.slice(-tail).map(v => +v.toFixed(2));
     mtsChart.data.datasets.at(2).data = adx.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets.at(3).data = new Array(tail).fill(25.0);
     mtsChart.update('none');
     updateIndicatorTableAndHeaders({{
         chop12: chop12.at(-1),
@@ -1114,6 +1150,7 @@ function changeTimeframe(streamTf, tvTf) {{
             btn.className = 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
         }}
     }});
+    lastTvPayload = null;
     renderTradingView(tvTf);
     connectLiveGoldStream(streamTf);
     pollTradingViewWebhook();
