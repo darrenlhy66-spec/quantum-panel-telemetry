@@ -135,7 +135,7 @@ page_code = f"""<!DOCTYPE html>
                     <span class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">ACCOUNT A • PURE DEMO ($0 FEES)</span>
                     <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PROFIT LOCK: +1% TARGET HIT</span>
                 </div>
-                <p class="text-[10px] text-slate-400 font-mono-tech">AUTONOMOUS RISK ENGINE • NO MANUAL OVERRIDE • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span> • NEXT SESSION RESET IN <span id="nextResetClock" class="text-amber-300">--:--:--</span></p>
+                <p class="text-[10px] text-slate-400 font-mono-tech">UNLIMITED SETUPS WITHIN FLOOR/DD • NO MANUAL OVERRIDE • MYT <span id="mytClock" class="text-cyan-300">--:--:--</span> • NEXT SESSION RESET IN <span id="nextResetClock" class="text-amber-300">--:--:--</span></p>
             </div>
         </div>
 
@@ -290,7 +290,7 @@ page_code = f"""<!DOCTYPE html>
         <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-3 relative overflow-hidden">
             <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-sm font-bold text-rose-300 mb-1">TERMINAL JAMMED // HARD LOCKOUT</div>
-                <p id="jamReasonText" class="font-mono-tech text-[10px] text-rose-100 mb-2">RULE 2.2 BREACHED (-2.0% Daily Drawdown) OR MAX DAILY SETUPS REACHED. Execution Disabled Until Next Session Open.</p>
+                <p id="jamReasonText" class="font-mono-tech text-[10px] text-rose-100 mb-2">FLOOR OR DRAWDOWN LIMIT BREACHED. Execution Disabled Until Next Market Open.</p>
                 <div class="font-mono-tech text-[9px] text-amber-300">AUTO-UNLOCK AT MARKET OPEN (06:00 MYT) • <span id="jamCountdown">--:--:--</span></div>
             </div>
             <div class="flex items-center justify-between">
@@ -364,8 +364,8 @@ page_code = f"""<!DOCTYPE html>
                     <div id="p4SysSub" class="text-slate-300 text-[9px]">+1% Target Reached! -> Defense Telemetry</div>
                 </div>
                 <div class="text-right">
-                    <div class="text-[9px] text-slate-400">Max Trades:</div>
-                    <div id="p4TradeCounter" class="text-cyan-300 font-bold">1 / 3 USED</div>
+                    <div class="text-[9px] text-slate-400">Daily Setups:</div>
+                    <div id="p4TradeCounter" class="text-cyan-300 font-bold">1 TAKEN (UNLIMITED)</div>
                 </div>
             </div>
         </section>
@@ -380,7 +380,7 @@ page_code = f"""<!DOCTYPE html>
                     <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 5 // AUTOLOGGED PNL LEDGER</h2>
                     <p class="text-[10px] font-mono-tech text-slate-400">Auto-synced from Elev8-Demo2 deals • $0.00 commission</p>
                 </div>
-                <span id="p5CountBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 / 3 TRADES</span>
+                <span id="p5CountBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">1 TRADES • UNLIMITED</span>
             </div>
             <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
                 <table class="w-full text-left font-mono-tech text-[9px] whitespace-nowrap">
@@ -404,7 +404,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-tech text-[9px] text-slate-400">
                 <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 1.2 / 1.3: 3L -> 0.25%; 2W -> 0.50%</div>
                 <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.1 LOCK: +1% sets +0.5% floor</div>
-                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.2 JAM: -2% locks until market open</div>
+                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.2 JAM: -2% or floor breach locks</div>
             </div>
         </section>
 
@@ -1044,7 +1044,7 @@ const mt5Ctx = document.getElementById('mt5ExecChart').getContext('2d');
 const mt5ExecChart = new Chart(mt5Ctx, {{
     type: 'line',
     data: {{
-        labels: ['Base', '#1'],
+        labels: ['Start', 'Trade #1'],
         datasets: [{{
             label: 'Elev8-Demo2 Equity',
             data: [100000.00, 102054.50],
@@ -1150,7 +1150,7 @@ function recalculateAll() {{
     document.getElementById('topDailyPnl').textContent = (state.dailyPnl >= 0 ? '+' : '') + fmt(state.dailyPnl);
     document.getElementById('topDailyPnl').className = 'font-mono-tech text-xs md:text-sm font-bold ' + (state.dailyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
     document.getElementById('topNextRisk').textContent = state.profitLocked
-        ? fmt(activeRiskDollar) + ' (Bullet ' + (4 - state.bulletsLeft) + ')'
+        ? fmt(activeRiskDollar) + ' (Bullet ' + Math.min(3, Math.max(1, 4 - state.bulletsLeft)) + ')'
         : fmt(activeRiskDollar) + ' (' + activeRiskPctActual.toFixed(2) + '%)';
 
     document.getElementById('p2Base').textContent = fmt(state.baseline);
@@ -1177,15 +1177,14 @@ function recalculateAll() {{
         `<div class="flex justify-between"><span>${{d}} pt</span><span class="text-purple-200">${{calcLots(r100, d).toFixed(2)}}</span></div>`
     ).join('');
 
-    const maxTradesAllowed = state.riskModePct === 0.25 ? 6 : 3;
     document.getElementById('p4DdLimit').textContent = fmt(state.milestoneBase * 0.02);
     document.getElementById('p4Target1').textContent = fmt(state.milestoneBase * 0.01);
     document.getElementById('p4RiskDollar').textContent = fmt(activeRiskDollar);
     document.getElementById('p4NextRiskPct').textContent = activeRiskPctActual.toFixed(2) + '%';
     document.getElementById('p4DailyPnl').textContent = fmt(state.dailyPnl);
     document.getElementById('p4Streak').textContent = state.winStreak + 'W / ' + state.lossStreak + 'L';
-    document.getElementById('p4TradeCounter').textContent = state.dailyTrades + ' / ' + maxTradesAllowed + ' USED';
-    document.getElementById('p5CountBadge').textContent = state.dailyTrades + ' / ' + maxTradesAllowed + ' TRADES';
+    document.getElementById('p4TradeCounter').textContent = state.dailyTrades + ' TAKEN (UNLIMITED)';
+    document.getElementById('p5CountBadge').textContent = state.dailyTrades + ' TRADES • UNLIMITED';
 
     document.getElementById('defHeader').textContent = state.stopPts + ' POINT STOP // BULLETS LEFT: ' + state.bulletsLeft;
     document.getElementById('defDistLabel').textContent = 'DIST: ' + state.stopPts + ' pts';
@@ -1206,7 +1205,7 @@ function recalculateAll() {{
         const active = d === state.stopPts
             ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300 font-bold'
             : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600';
-        const refCash = state.profitLocked ? b1Cash : nextRiskDollarStandard;
+        const refCash = state.profitLocked ? (state.bulletsLeft === 1 ? b3Cash : b1Cash) : nextRiskDollarStandard;
         return `<button onclick="syncStop(${{d}})" class="rounded border px-1.5 py-1 text-center transition ${{active}}">${{d}}pt<br><span class="text-white">${{calcLots(refCash, d).toFixed(2)}}</span></button>`;
     }}).join('');
 
@@ -1321,7 +1320,7 @@ async function queueMt5Order(side) {{
             fb.textContent = 'QUEUED: ' + side + ' ' + lots.toFixed(2) + ' lots (SL ' + state.stopPts + 'pt)';
             fb.className = 'text-[8.5px] text-emerald-400 truncate';
         }} else {{
-            fb.textContent = 'Queue error — run Step 3 SQL';
+            fb.textContent = 'Queue error — check mt5_commands';
             fb.className = 'text-[8.5px] text-rose-400 truncate';
         }}
     }} catch (e) {{
