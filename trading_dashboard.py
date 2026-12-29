@@ -17,6 +17,14 @@ st.markdown(
     .stApp { background-color: #050811 !important; }
     .block-container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
     iframe { display: block; border: none; width: 100vw; height: 100vh; }
+        ::-webkit-scrollbar {{ width: 5px; height: 5px; }}
+    ::-webkit-scrollbar-thumb {{ background: rgba(0, 240, 255, 0.3); border-radius: 4px; }}
+    html {{ font-size: 18px; }}
+    .text-\[8\.5px\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
+    .text-\[9px\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
+    .text-\[9\.5px\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
+    .text-\[10px\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
+</style>
 </style>
 """,
     unsafe_allow_html=True,
