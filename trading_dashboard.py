@@ -96,6 +96,16 @@ page_code = f"""<!DOCTYPE html>
         );
         backdrop-filter: blur(4px);
     }}
+    @keyframes cyanDefensePulse3x {{
+        0%   {{ box-shadow: 0 0 25px rgba(0, 0, 0, 0.65), inset 0 0 15px rgba(0, 240, 255, 0.03); border-color: rgba(0, 240, 255, 0.24); }}
+        50%  {{ box-shadow: 0 0 46px rgba(0, 240, 255, 0.90), inset 0 0 30px rgba(0, 240, 255, 0.38); border-color: #00f0ff; }}
+        100% {{ box-shadow: 0 0 25px rgba(0, 0, 0, 0.65), inset 0 0 15px rgba(0, 240, 255, 0.03); border-color: rgba(0, 240, 255, 0.24); }}
+    }}
+    .defense-glow-3x {{
+        animation: cyanDefensePulse3x 0.85s ease-in-out 3;
+        border-color: rgba(0, 240, 255, 0.80) !important;
+        box-shadow: 0 0 32px rgba(0, 240, 255, 0.35), inset 0 0 18px rgba(0, 240, 255, 0.14) !important;
+    }}
     .y-axis-grip {{
         position: absolute;
         top: 18px;
@@ -330,42 +340,48 @@ page_code = f"""<!DOCTYPE html>
         </section>
 
         <!-- PANEL 4: RISK TELEMETRY -->
-        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-3">
-            <div class="flex items-center justify-between">
-                <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (PURE DEMO)</h2>
-                <span id="p4Bal" class="font-mono-tech text-[10px] text-cyan-300">BAL: $100,000.00</span>
+        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-3 relative overflow-hidden">
+            <div id="p4MatrixLockOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+                <div class="font-orbitron text-xs font-bold text-cyan-300 mb-1">STANDARD MATRIX LOCKED (+1% HIT)</div>
+                <p class="font-mono-tech text-[10px] text-slate-300">Switch to Panel 6 Defense Bullets →</p>
             </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
-                <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
-                    <div class="text-slate-400 font-bold mb-1">0.25% RISK ($0 FEE)</div>
-                    <div id="list025" class="space-y-0.5 text-slate-300"></div>
+            <div id="p4MatrixGrid" class="flex flex-col justify-between gap-3 h-full">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (PURE DEMO)</h2>
+                    <span id="p4Bal" class="font-mono-tech text-[10px] text-cyan-300">BAL: $100,000.00</span>
                 </div>
-                <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
-                    <div class="text-cyan-300 font-bold mb-1">0.50% RISK ($0 FEE)</div>
-                    <div id="list050" class="space-y-0.5 text-slate-300"></div>
+                <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
+                    <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
+                        <div class="text-slate-400 font-bold mb-1">0.25% RISK ($0 FEE)</div>
+                        <div id="list025" class="space-y-0.5 text-slate-300"></div>
+                    </div>
+                    <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
+                        <div class="text-cyan-300 font-bold mb-1">0.50% RISK ($0 FEE)</div>
+                        <div id="list050" class="space-y-0.5 text-slate-300"></div>
+                    </div>
+                    <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
+                        <div class="text-purple-300 font-bold mb-1">1.00% RISK ($0 FEE)</div>
+                        <div id="list100" class="space-y-0.5 text-slate-300"></div>
+                    </div>
                 </div>
-                <div class="rounded border border-slate-800 bg-slate-950/70 p-2">
-                    <div class="text-purple-300 font-bold mb-1">1.00% RISK ($0 FEE)</div>
-                    <div id="list100" class="space-y-0.5 text-slate-300"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono-tech text-[10px]">
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Daily DD Limit (-2%):</span><span id="p4DdLimit" class="text-rose-300">$2,000.00</span></div>
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">1% Lock Target:</span><span id="p4Target1" class="text-emerald-300">$1,000.00</span></div>
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Next Risk ($):</span><span id="p4RiskDollar" class="text-purple-300">$500.00</span></div>
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Next Risk %:</span><span id="p4NextRiskPct" class="text-cyan-300">0.50%</span></div>
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Daily PnL:</span><span id="p4DailyPnl" class="text-emerald-400">$0.00</span></div>
+                    <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Win / Loss Streak:</span><span id="p4Streak" class="text-white">0W / 0L</span></div>
                 </div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono-tech text-[10px]">
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Daily DD Limit (-2%):</span><span id="p4DdLimit" class="text-rose-300">$2,000.00</span></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">1% Lock Target:</span><span id="p4Target1" class="text-emerald-300">$1,000.00</span></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Next Risk ($):</span><span id="p4RiskDollar" class="text-purple-300">$500.00</span></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Next Risk %:</span><span id="p4NextRiskPct" class="text-cyan-300">0.50%</span></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Daily PnL:</span><span id="p4DailyPnl" class="text-emerald-400">$0.00</span></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Win / Loss Streak:</span><span id="p4Streak" class="text-white">0W / 0L</span></div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
-                <div>
-                    <div class="text-[9px] text-cyan-300 font-bold">SYSTEM ACTION</div>
-                    <div id="p4SysHeadline" class="text-white font-bold">STANDARD OPERATIONS</div>
-                    <div id="p4SysSub" class="text-slate-300 text-[9px]">Sizing at 0.50% bracket cap.</div>
-                </div>
-                <div class="text-right">
-                    <div class="text-[9px] text-slate-400">Daily Setups:</div>
-                    <div id="p4TradeCounter" class="text-cyan-300 font-bold">0 TAKEN (UNLIMITED)</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
+                    <div>
+                        <div class="text-[9px] text-cyan-300 font-bold">SYSTEM ACTION</div>
+                        <div id="p4SysHeadline" class="text-white font-bold">STANDARD OPERATIONS</div>
+                        <div id="p4SysSub" class="text-slate-300 text-[9px]">Sizing at 0.50% bracket cap.</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[9px] text-slate-400">Daily Setups:</div>
+                        <div id="p4TradeCounter" class="text-cyan-300 font-bold">0 TAKEN (UNLIMITED)</div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -409,7 +425,7 @@ page_code = f"""<!DOCTYPE html>
         </section>
 
         <!-- PANEL 6: PROFIT DEFENSE TELEMETRY -->
-        <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
+        <section id="panel6Card" class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
             <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-xs font-bold text-rose-300 mb-1">DEFENSE MATRIX LOCKED — SESSION HALTED</div>
                 <p class="font-mono-tech text-[9px] text-rose-100">Back off and wait for next market open (06:00 MYT).</p>
@@ -484,6 +500,26 @@ function renderTradingView(tvInterval) {{
 }}
 renderTradingView("1");
 
+function playProfitLockChime() {{
+    try {{
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [0, 0.22, 0.44].forEach((offset, idx) => {{
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 660 + (idx * 165);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + offset);
+            osc.stop(ctx.currentTime + offset + 0.19);
+        }});
+    }} catch (e) {{}}
+}}
+
 setInterval(() => {{
     const now = new Date();
     document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
@@ -512,6 +548,7 @@ let goldSocket = null;
 let currentTf = '1m';
 let tvSyncedActive = false;
 let mt5LiveTickActive = false;
+let prevProfitLocked = false;
 
 function setBarZoom(val) {{
     barWindowCount = parseInt(val, 10);
@@ -1231,6 +1268,27 @@ function recalculateAll() {{
     mt5ExecChart.data.labels = ['Base', ...chrono.map(r => '#' + r.id)];
     mt5ExecChart.data.datasets.at(0).data = [state.baseline, ...chrono.map(r => Number(r.bal))];
     mt5ExecChart.update('none');
+
+    const p4Lock = document.getElementById('p4MatrixLockOverlay');
+    const p4Grid = document.getElementById('p4MatrixGrid');
+    const p6Card = document.getElementById('panel6Card');
+    if (state.profitLocked) {{
+        p4Lock.classList.remove('hidden');
+        p4Grid.classList.add('opacity-20', 'pointer-events-none');
+        if (!prevProfitLocked) {{
+            p6Card.classList.remove('defense-glow-3x');
+            void p6Card.offsetWidth;
+            p6Card.classList.add('defense-glow-3x');
+            playProfitLockChime();
+        }} else {{
+            p6Card.classList.add('defense-glow-3x');
+        }}
+    }} else {{
+        p4Lock.classList.add('hidden');
+        p4Grid.classList.remove('opacity-20', 'pointer-events-none');
+        p6Card.classList.remove('defense-glow-3x');
+    }}
+    prevProfitLocked = state.profitLocked;
 
     const jamOverlay = document.getElementById('mt5JamOverlay');
     const defJamOverlay = document.getElementById('defenseJamOverlay');
