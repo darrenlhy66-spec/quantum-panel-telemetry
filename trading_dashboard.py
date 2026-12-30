@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="QUANTUM // Elev8-Demo2 & Risk Telemetry Hub",
+    page_title="Quantum Panel Telemetry",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="collapsed",
