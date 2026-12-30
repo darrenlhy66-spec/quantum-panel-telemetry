@@ -141,7 +141,7 @@ page_code = f"""<!DOCTYPE html>
             </div>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">QUANTUM // ELEV8 MARKETS LTD (DEMO2)</h1>
+                    <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">Quantum Panel Telemetry</h1>
                     <span class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">ACCOUNT A • PURE DEMO ($0 FEES)</span>
                     <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">STANDARD (0.50% RISK)</span>
                 </div>
@@ -200,7 +200,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:16px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:27.5px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
