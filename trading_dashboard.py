@@ -40,7 +40,20 @@ page_code = f"""<!DOCTYPE html>
 <script src="{CJ_URL}"></script>
 <script src="{SB_JS_URL}"></script>
 <script src="{LWC_URL}"></script>
-<script>if (typeof LightweightCharts === "undefined") {{ document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>'); }}</script>
+<script>
+window.__lwcReadyCallbacks = [];
+window.__loadLwcFallback = function() {{
+    if (typeof LightweightCharts !== 'undefined') {{
+        window.__lwcReadyCallbacks.forEach(fn => fn());
+        return;
+    }}
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+    s.async = true;
+    s.onload = () => window.__lwcReadyCallbacks.forEach(fn => fn());
+    document.head.appendChild(s);
+}};
+</script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
@@ -612,8 +625,86 @@ if (typeof LightweightCharts !== 'undefined' && priceEl && chopEl && mtsEl) {{
         mtsChart.applyOptions({{ width: getW(mtsEl), height: mtsEl.clientHeight || 155 }});
     }});
     chartResizeObserver.observe(priceEl);
-}} else if (priceEl) {{
-    priceEl.innerHTML = '<div class="flex items-center justify-center h-full font-mono-tech text-xs text-rose-300 p-4 text-center">LightweightCharts CDN blocked or unavailable in this browser/iframe. Check script/network access.</div>';
+}} else if (priceEl && chopEl && mtsEl) {{
+    // Self-contained Canvas 2D 3-pane fallback when LightweightCharts CDN is blocked/unavailable
+    const makeCanvas = (parent) => {{
+        parent.innerHTML = '';
+        const c = document.createElement('canvas');
+        c.className = 'w-full h-full block';
+        parent.appendChild(c);
+        return c;
+    }};
+    const pCanvas = makeCanvas(priceEl);
+    const cCanvas = makeCanvas(chopEl);
+    const mCanvas = makeCanvas(mtsEl);
+    window.__renderCanvasFallback = function(bars, tvRow) {{
+        if (!bars || bars.length < 2) return;
+        const n = bars.length;
+        const vis = bars.slice(-Math.min(barWindowCount, n));
+        const drawPane = (canvas, drawFn) => {{
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(200, Math.floor(rect.width || 700));
+            const h = Math.max(60, Math.floor(rect.height || 120));
+            if (canvas.width !== w || canvas.height !== h) {{ canvas.width = w; canvas.height = h; }}
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0d1117';
+            ctx.fillRect(0, 0, w, h);
+            drawFn(ctx, w - 68, h);
+        }};
+        drawPane(pCanvas, (ctx, pw, ph) => {{
+            let lo = Infinity, hi = -Infinity;
+            vis.forEach(b => {{ if (b.l < lo) lo = b.l; if (b.h > hi) hi = b.h; }});
+            const span = Math.max(0.01, hi - lo);
+            const step = pw / vis.length;
+            vis.forEach((b, i) => {{
+                const x = i * step + step * 0.5;
+                const yH = ph - ((b.h - lo) / span) * (ph - 24) - 12;
+                const yL = ph - ((b.l - lo) / span) * (ph - 24) - 12;
+                const yO = ph - ((b.o - lo) / span) * (ph - 24) - 12;
+                const yC = ph - ((b.c - lo) / span) * (ph - 24) - 12;
+                const up = b.c >= b.o;
+                ctx.strokeStyle = up ? '#089981' : '#f23645';
+                ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+                ctx.fillStyle = up ? '#089981' : '#f23645';
+                ctx.fillRect(x - Math.max(1, step * 0.32), Math.min(yO, yC), Math.max(2, step * 0.64), Math.max(1.5, Math.abs(yC - yO)));
+            }});
+            ctx.fillStyle = '#9598a1'; ctx.font = '10px JetBrains Mono';
+            ctx.fillText(hi.toFixed(2), pw + 6, 16);
+            ctx.fillText(lo.toFixed(2), pw + 6, ph - 8);
+        }});
+        drawPane(cCanvas, (ctx, pw, ph) => {{
+            const step = pw / Math.max(1, vis.length - 1);
+            const yVal = (v) => ph - ((Math.max(20, Math.min(80, v)) - 20) / 60) * (ph - 16) - 8;
+            ctx.strokeStyle = '#eab308'; ctx.beginPath(); ctx.moveTo(0, yVal(61.8)); ctx.lineTo(pw, yVal(61.8)); ctx.stroke();
+            ctx.strokeStyle = '#2962ff'; ctx.beginPath(); ctx.moveTo(0, yVal(38.2)); ctx.lineTo(pw, yVal(38.2)); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath();
+            vis.forEach((b, i) => {{
+                const item = barLookupMap.get(b.time);
+                const v = item ? item.chop12 : 50;
+                const x = i * step; const y = yVal(v);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }});
+            ctx.stroke();
+        }});
+        drawPane(mCanvas, (ctx, pw, ph) => {{
+            const step = pw / Math.max(1, vis.length - 1);
+            const yVal = (v) => ph - ((Math.max(0, Math.min(70, v)) - 0) / 70) * (ph - 22) - 8;
+            const drawLine = (key, color, w) => {{
+                ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
+                vis.forEach((b, i) => {{
+                    const item = barLookupMap.get(b.time);
+                    const v = item ? item[key] : 20;
+                    const x = i * step; const y = yVal(v);
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }});
+                ctx.stroke();
+            }};
+            drawLine('di_plus', '#2962ff', 1.4);
+            drawLine('di_minus', '#ff9800', 1.4);
+            drawLine('adx', '#e11d48', 2.0);
+        }});
+    }};
+    window.__loadLwcFallback();
 }}
 
 function syncCrosshairAcrossPanes(sourceChart, param) {{
@@ -704,7 +795,7 @@ function playProfitLockChime() {{
     }} catch (e) {{}}
 }}
 
-setInterval(() => {{
+function updateClocks() {{
     const now = new Date();
     document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
     const mytStr = now.toLocaleString('en-US', {{ timeZone: 'Asia/Kuala_Lumpur' }});
@@ -720,7 +811,9 @@ setInterval(() => {{
     document.getElementById('nextResetClock').textContent = cdStr;
     const jamCd = document.getElementById('jamCountdown');
     if (jamCd) jamCd.textContent = cdStr;
-}}, 1000);
+}}
+updateClocks();
+setInterval(updateClocks, 1000);
 
 function updateIndicatorTableAndHeaders(vals) {{
     latestLiveMetrics = vals;
@@ -998,6 +1091,8 @@ function syncAllSeriesFromBars(bars, isInitialLoad) {{
         diPlusSeries.setData(diPData);
         diMinusSeries.setData(diMData);
         adxSeries.setData(adxData);
+    }} else if (typeof window.__renderCanvasFallback === 'function') {{
+        window.__renderCanvasFallback(bars, lastTvPayload);
     }}
 
     const lastB = bars.at(-1);
