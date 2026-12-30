@@ -22,9 +22,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-LT = chr(60)
-GT = chr(62)
-
 SB_URL = "https://koxflndxaetxpnijsoxt.supabase.co"
 SB_ANON = "sb_publishable_eoy7MAXmow-gIRkiIw-Vlg_iwtuazMQ"
 
@@ -39,11 +36,11 @@ page_code = f"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-{LT}script src="{TW_URL}"{GT}{LT}/script{GT}
-{LT}script src="{CJ_URL}"{GT}{LT}/script{GT}
-{LT}script src="{LWC_URL}"{GT}{LT}/script{GT}
-{LT}script src="{SB_JS_URL}"{GT}{LT}/script{GT}
-{LT}link href="{GF_URL}" rel="stylesheet"{GT}
+<script src="{TW_URL}"></script>
+<script src="{CJ_URL}"></script>
+<script src="{LWC_URL}"></script>
+<script src="{SB_JS_URL}"></script>
+<link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
         --bg-dark: #050811;
@@ -478,7 +475,7 @@ page_code = f"""<!DOCTYPE html>
         </section>
     </div>
 
-{LT}script{GT}
+<script>
 const SB_URL = "{SB_URL}";
 const SB_ANON = "{SB_ANON}";
 const ACCOUNT_ID = "account_a";
@@ -1414,7 +1411,7 @@ applyDbRowToState(row);
 .subscribe();
 }}
 recalculateAll();
-{LT}/script{GT}
+</script>
 </body>
 </html>
 """
