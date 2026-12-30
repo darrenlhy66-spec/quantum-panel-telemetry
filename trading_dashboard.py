@@ -609,7 +609,7 @@ function redrawCharts() {{
         if (range) [chopChart, mtsChart].forEach(c => c.timeScale().setVisibleLogicalRange(range));
     }}
     const badge = document.getElementById('wsStatusBadge');
-    badge.textContent = tvCandles ? '● PEPPERSTONE ' + currentTf.toUpperCase() + ' • last ' + rows.at(-1).t : '● PAXG CANDLES (not Pepperstone)';
+    badge.textContent = tvCandles ? '● PEPPERSTONE ' + currentTf.toUpperCase() + ' • last ' + rows.at(-1).t : '● WAITING FOR PEPPERSTONE';
     showChopHeader((hoverTime && rows.find(x => x.time === hoverTime)) || rows.at(-1));
 }}
 
@@ -924,59 +924,23 @@ async function pollTvCandles() {{
             o: r.o, h: r.h, l: r.l, c: r.c
         }}));
         runPineMathOnBars(liveBars);
+        if (!mt5LiveTickActive) {{
+            document.getElementById('mt5Bid').textContent = liveBars.at(-1).c.toFixed(2);
+            document.getElementById('mt5Ask').textContent = (liveBars.at(-1).c + 0.30).toFixed(2);
+        }}
     }} catch (e) {{}}
 }}
 setInterval(pollTvCandles, 5000);
 
-async function connectLiveGoldStream(tf) {{
+function connectLiveGoldStream(tf) {{
     currentTf = tf;
     tvCandles = false;
+    liveBars = [];
+    rows = [];
+    [candles, chopLine, diPLine, diMLine, adxLine].forEach(x => x.setData([]));
+    const badge = document.getElementById('wsStatusBadge');
+    badge.textContent = '● WAITING FOR PEPPERSTONE ' + tf.toUpperCase();
     pollTvCandles();
-    if (goldSocket) {{
-        try {{ goldSocket.close(); }} catch (e) {{}}
-        goldSocket = null;
-    }}
-    try {{
-        const apiDomain = ['api', 'binance', 'com'].join('.');
-        const streamDomain = ['stream', 'binance', 'com:9443'].join('.');
-        const apiHost = 'https://' + apiDomain + '/api/v3/klines';
-        const res = await fetch(apiHost + '?symbol=PAXGUSDT&interval=' + tf + '&limit=1000');
-        const klines = await res.json();
-        if (tvCandles) return;
-        liveBars = klines.map(k => {{
-            const d = new Date(k.at(0));
-            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            return {{ openTime: k.at(0), t: tStr, o: parseFloat(k.at(1)), h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
-        }});
-        runPineMathOnBars(liveBars);
-        const wsHost = 'wss://' + streamDomain + '/ws/paxgusdt@kline_';
-        goldSocket = new WebSocket(wsHost + tf);
-        goldSocket.onopen = () => {{
-            if (!tvSyncedActive) {{
-                const badge = document.getElementById('wsStatusBadge');
-                badge.textContent = '● FALLBACK WS (' + tf.toUpperCase() + ')';
-                badge.className = 'text-[9px] font-mono-tech text-cyan-300 font-bold';
-            }}
-        }};
-        goldSocket.onmessage = (event) => {{
-            const msg = JSON.parse(event.data);
-            if (tvCandles || !msg.k || liveBars.length < 60) return;
-            const k = msg.k;
-            const d = new Date(k.t);
-            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            const barObj = {{ openTime: k.t, t: tStr, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
-            if (liveBars.at(-1).openTime === k.t) liveBars.splice(liveBars.length - 1, 1, barObj);
-            else {{
-                liveBars.push(barObj);
-                if (liveBars.length > 1000) liveBars.shift();
-            }}
-            runPineMathOnBars(liveBars);
-            if (!mt5LiveTickActive) {{
-                document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
-                document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
-            }}
-        }};
-    }} catch (err) {{}}
 }}
 
 function changeTimeframe(streamTf, tvTf) {{
