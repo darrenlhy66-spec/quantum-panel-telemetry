@@ -125,10 +125,10 @@ page_code = f"""<!DOCTYPE html>
     }}
     ::-webkit-scrollbar {{ width: 5px; height: 5px; }}
     ::-webkit-scrollbar-thumb {{ background: rgba(0, 240, 255, 0.3); border-radius: 4px; }}
-    .text-\[8\.5px\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
-    .text-\[9px\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
-    .text-\[9\.5px\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
-    .text-\[10px\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
+    .text-\\[8\\.5px\\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
+    .text-\\[9px\\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
+    .text-\\[9\\.5px\\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
+    .text-\\[10px\\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
 </style>
 </head>
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
@@ -832,10 +832,33 @@ function updateIndicatorTableAndHeaders(vals) {{
     }}
 }}
 
-function renderFromTvWebhook(row) {{
+function normalizeTvRow(row) {{
+    // Prefer exact webhook-computed CHOP 12 & telemetry fields; support alternate key names if sent by Pine alert
+    const rawChop12 = row.chop12 ?? row.chop_12 ?? row.chop;
+    const rawChop14 = row.chop14 ?? row.chop_14 ?? rawChop12;
+    const hist = Array.isArray(row.history_json) ? row.history_json : [];
+    const lastHist = hist.length > 0 ? hist.at(-1) : null;
+    const chop12Val = Number(rawChop12 ?? (lastHist && (lastHist.chop12 ?? lastHist.chop_12 ?? lastHist.chop)) ?? 50);
+    const chop14Val = Number(rawChop14 ?? chop12Val);
+    return {{
+        ...row,
+        chop12: chop12Val,
+        chop14: chop14Val,
+        history_json: hist.map(p => ({{
+            t: p.t,
+            chop12: Number(p.chop12 ?? p.chop_12 ?? p.chop ?? chop12Val),
+            di_plus: Number(p.di_plus ?? row.di_plus ?? 0),
+            di_minus: Number(p.di_minus ?? row.di_minus ?? 0),
+            adx: Number(p.adx ?? row.adx ?? 0)
+        }}))
+    }};
+}}
+
+function renderFromTvWebhook(rawRow) {{
+    const row = normalizeTvRow(rawRow);
     lastTvPayload = row;
     updateIndicatorTableAndHeaders(row);
-    let hist = Array.isArray(row.history_json) ? [...row.history_json] : [];
+    let hist = [...row.history_json];
     if (hist.length === 0) {{
         hist = [{{
             t: new Date().toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
@@ -844,6 +867,15 @@ function renderFromTvWebhook(row) {{
             di_minus: Number(row.di_minus),
             adx: Number(row.adx)
         }}];
+    }} else {{
+        // Keep the latest bar pinned to the exact webhook-reported CHOP 12 value
+        hist[hist.length - 1] = {{
+            ...hist.at(-1),
+            chop12: Number(row.chop12),
+            di_plus: Number(row.di_plus),
+            di_minus: Number(row.di_minus),
+            adx: Number(row.adx)
+        }};
     }}
     if (hist.length < barWindowCount && lastComputedHistory.length > 0) {{
         const needed = barWindowCount - hist.length;
