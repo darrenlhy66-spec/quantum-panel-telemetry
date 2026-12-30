@@ -39,7 +39,7 @@ page_code = f"""<!DOCTYPE html>
 <script src="{TW_URL}"></script>
 <script src="{CJ_URL}"></script>
 <script src="{SB_JS_URL}"></script>
-<script src="{TV_URL}"></script>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
@@ -125,10 +125,10 @@ page_code = f"""<!DOCTYPE html>
     }}
     ::-webkit-scrollbar {{ width: 5px; height: 5px; }}
     ::-webkit-scrollbar-thumb {{ background: rgba(0, 240, 255, 0.3); border-radius: 4px; }}
-    .text-\[8\.5px\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
-    .text-\[9px\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
-    .text-\[9\.5px\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
-    .text-\[10px\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
+    .text-\\[8\\.5px\\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
+    .text-\\[9px\\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
+    .text-\\[9\\.5px\\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
+    .text-\\[10px\\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
 </style>
 </head>
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
@@ -194,33 +194,37 @@ page_code = f"""<!DOCTYPE html>
                     <span class="text-slate-500">BARS:</span>
                     <input id="barZoomSlider" type="range" min="20" max="240" value="130" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400 cursor-pointer">
                     <span id="barZoomVal" class="text-cyan-300 w-6">130</span>
+                    <span class="text-slate-500 ml-1">PAN:</span>
+                    <input id="barPanSlider" type="range" min="0" max="100" value="100" oninput="setBarPan(this.value)" class="w-14 accent-emerald-400 cursor-pointer" title="Scrub indicator history window">
                     <button onclick="resetAllScales()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400">AUTO</button>
                 </div>
             </div>
 
-            <div id="tvPaneBox" style="height: 370px;" class="w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950" onwheel="handleWheelZoom(event)">
-                <div id="tv_clean_chart" class="w-full h-full"></div>
-            </div>
-
-            <div class="relative">
-                <div class="flex items-center justify-between font-mono-tech text-[9px] text-slate-400 mb-1">
-                    <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300">(Transition)</span></span>
-                    <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span></span>
+            <div class="rounded-lg overflow-hidden border border-slate-800 bg-[#0d1117] flex flex-col">
+                <div id="tvPaneBox" class="relative h-[370px] border-b border-slate-800/80">
+                    <div id="tv_clean_chart" class="w-full h-full"></div>
                 </div>
-                <div id="chopPaneBox" style="height: 110px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
-                    <canvas id="chop12Canvas"></canvas>
-                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'chop')" ontouchstart="startYAxisDrag(event,'chop')" title="Drag to scale CHOP Y-axis"></div>
+                <div id="chopPaneBox" class="relative h-[118px] border-b border-slate-800/80">
+                    <div class="absolute top-1.5 left-2.5 z-10 font-mono-tech text-[9.5px] bg-slate-950/85 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-2">
+                        <span class="text-white font-bold">CHOP</span>
+                        <span class="text-slate-400">12 0</span>
+                        <span id="p1ChopVal" class="text-cyan-300 font-bold">--.--</span>
+                        <span id="p1ChopStateTag" class="text-amber-300">(Transition)</span>
+                    </div>
+                    <div class="absolute top-1.5 right-[76px] z-10 font-mono-tech text-[9px] text-slate-400 flex items-center gap-1.5">
+                        <span>61.8 • 50.0 • 38.2</span>
+                        <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button>
+                        <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span>
+                    </div>
+                    <canvas id="chop12Canvas" class="w-full h-full"></canvas>
                 </div>
-            </div>
-
-            <div class="relative">
-                <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-slate-400 mb-1">
-                    <span id="mtsStatusLine">MTS-ALL --.--</span>
-                    <span>DI+ • DI- • ADX • 25 <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button></span>
-                </div>
-                <div id="mtsPaneBox" style="height: 135px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
-                    <canvas id="mtsAllCanvas"></canvas>
-                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'mts')" ontouchstart="startYAxisDrag(event,'mts')" title="Drag to scale MTS Y-axis"></div>
+                <div id="mtsPaneBox" class="relative h-[155px]">
+                    <div class="absolute top-1.5 left-2.5 z-10 font-mono-tech text-[9.5px] bg-slate-950/85 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-2">
+                        <span id="mtsStatusLine" class="text-slate-300">MTS-ALL --.--</span>
+                        <span class="text-slate-500">DI+ • DI- • ADX • 25</span>
+                        <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button>
+                    </div>
+                    <canvas id="mtsAllCanvas" class="w-full h-full"></canvas>
                 </div>
             </div>
 
@@ -475,6 +479,20 @@ const SB_ANON = "{SB_ANON}";
 const ACCOUNT_ID = "account_a";
 const TF_ROW_MAP = {{ '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 }};
 
+let barWindowCount = 130;
+let chopYRange = null;
+let mtsYRange = null;
+let lastTvPayload = null;
+let liveBars = [];
+let lastComputedHistory = [];
+let goldSocket = null;
+let currentTf = '1m';
+let tvSyncedActive = false;
+let mt5LiveTickActive = false;
+let prevProfitLocked = false;
+let latestLiveMetrics = null;
+const barLookupMap = new Map();
+
 function renderTradingView(tvInterval) {{
     const container = document.getElementById('tv_clean_chart');
     if (!container || typeof TradingView === 'undefined') return;
@@ -520,7 +538,7 @@ function playProfitLockChime() {{
     }} catch (e) {{}}
 }}
 
-setInterval(() => {{
+function updateClocks() {{
     const now = new Date();
     document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
     const mytStr = now.toLocaleString('en-US', {{ timeZone: 'Asia/Kuala_Lumpur' }});
@@ -536,108 +554,9 @@ setInterval(() => {{
     document.getElementById('nextResetClock').textContent = cdStr;
     const jamCd = document.getElementById('jamCountdown');
     if (jamCd) jamCd.textContent = cdStr;
-}}, 1000);
-
-let barWindowCount = 130;
-let chopYRange = null;
-let mtsYRange = null;
-let lastTvPayload = null;
-let liveBars = [];
-let lastComputedHistory = [];
-let goldSocket = null;
-let currentTf = '1m';
-let tvSyncedActive = false;
-let mt5LiveTickActive = false;
-let prevProfitLocked = false;
-
-function setBarZoom(val) {{
-    barWindowCount = parseInt(val, 10);
-    document.getElementById('barZoomVal').textContent = barWindowCount;
-    if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
-    else if (liveBars.length >= 60) runPineMathOnBars(liveBars);
 }}
-function handleWheelZoom(e) {{
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 12 : -12;
-    const next = Math.max(20, Math.min(240, barWindowCount + delta));
-    document.getElementById('barZoomSlider').value = next;
-    setBarZoom(next);
-}}
-function startYAxisDrag(e, which) {{
-    e.preventDefault();
-    document.body.classList.add('is-dragging');
-    const chart = which === 'chop' ? chopChart : mtsChart;
-    const yScale = chart.scales.y;
-    const mid = (yScale.min + yScale.max) / 2.0;
-    const halfSpan = Math.max(1.0, (yScale.max - yScale.min) / 2.0);
-    const startY = e.touches ? e.touches.item(0).clientY : e.clientY;
-    function onMove(ev) {{
-        const curY = ev.touches ? ev.touches.item(0).clientY : ev.clientY;
-        const dy = curY - startY;
-        const factor = Math.max(0.15, Math.min(5.0, Math.exp(dy * 0.012)));
-        const newHalf = halfSpan * factor;
-        const rangeObj = {{ min: mid - newHalf, max: mid + newHalf }};
-        if (which === 'chop') {{
-            chopYRange = rangeObj;
-            document.getElementById('chopScaleMode').textContent = '[MANUAL]';
-        }} else {{
-            mtsYRange = rangeObj;
-            document.getElementById('mtsScaleMode').textContent = '[MANUAL]';
-        }}
-        applyCustomScales();
-    }}
-    function onEnd() {{
-        document.body.classList.remove('is-dragging');
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('mouseup', onEnd);
-        window.removeEventListener('touchmove', onMove);
-        window.removeEventListener('touchend', onEnd);
-    }}
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onMove, {{ passive: false }});
-    window.addEventListener('touchend', onEnd);
-}}
-function resetYAxis(which) {{
-    if (which === 'chop') {{
-        chopYRange = null;
-        document.getElementById('chopScaleMode').textContent = '[AUTO]';
-    }} else {{
-        mtsYRange = null;
-        document.getElementById('mtsScaleMode').textContent = '[AUTO]';
-    }}
-    applyCustomScales();
-}}
-function applyCustomScales() {{
-    if (chopYRange) {{
-        chopChart.options.scales.y.min = chopYRange.min;
-        chopChart.options.scales.y.max = chopYRange.max;
-    }} else {{
-        chopChart.options.scales.y.min = 20;
-        chopChart.options.scales.y.max = 80;
-    }}
-    chopChart.update('none');
-    if (mtsYRange) {{
-        mtsChart.options.scales.y.min = mtsYRange.min;
-        mtsChart.options.scales.y.max = mtsYRange.max;
-    }} else {{
-        mtsChart.options.scales.y.min = 0;
-        mtsChart.options.scales.y.suggestedMax = 65;
-        delete mtsChart.options.scales.y.max;
-    }}
-    mtsChart.update('none');
-}}
-function resetAllScales() {{
-    document.getElementById('tvPaneBox').style.height = '370px';
-    document.getElementById('chopPaneBox').style.height = '110px';
-    document.getElementById('mtsPaneBox').style.height = '135px';
-    resetYAxis('chop');
-    resetYAxis('mts');
-    document.getElementById('barZoomSlider').value = 130;
-    setBarZoom(130);
-    chopChart.resize();
-    mtsChart.resize();
-}}
+updateClocks();
+setInterval(updateClocks, 1000);
 
 const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {{
     type: 'line',
@@ -651,17 +570,12 @@ const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('
         ]
     }},
     options: {{
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        layout: {{ padding: {{ left: 0, right: 0 }} }},
+        responsive: true, maintainAspectRatio: false, animation: false,
         plugins: {{ legend: {{ display: false }} }},
         scales: {{
             x: {{ display: false }},
             y: {{
-                position: 'right',
-                min: 20,
-                max: 80,
+                position: 'right', min: 20, max: 80,
                 afterFit: (axis) => {{ axis.width = 58; }},
                 grid: {{ color: '#131722' }},
                 ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 10 }}, stepSize: 20 }}
@@ -682,10 +596,7 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
         ]
     }},
     options: {{
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        layout: {{ padding: {{ left: 0, right: 0 }} }},
+        responsive: true, maintainAspectRatio: false, animation: false,
         plugins: {{ legend: {{ display: false }} }},
         scales: {{
             x: {{
@@ -693,9 +604,7 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
                 ticks: {{ color: '#787b86', font: {{ family: 'JetBrains Mono', size: 10 }}, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 }}
             }},
             y: {{
-                position: 'right',
-                min: 0,
-                suggestedMax: 65,
+                position: 'right', min: 0, suggestedMax: 65,
                 afterFit: (axis) => {{ axis.width = 58; }},
                 grid: {{ color: '#131722' }},
                 ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 10 }}, stepSize: 20 }}
@@ -704,7 +613,38 @@ const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2
     }}
 }});
 
+let barPanPct = 100;
+function setBarZoom(val) {{
+    barWindowCount = parseInt(val, 10);
+    document.getElementById('barZoomVal').textContent = barWindowCount;
+    if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
+}}
+function setBarPan(val) {{
+    barPanPct = Math.max(0, Math.min(100, parseInt(val, 10)));
+    if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
+}}
+function resetYAxis(which) {{
+    if (which === 'chop') {{
+        chopYRange = null;
+        document.getElementById('chopScaleMode').textContent = '[AUTO]';
+        chopChart.options.scales.y.min = 20; chopChart.options.scales.y.max = 80;
+        chopChart.update('none');
+    }} else {{
+        mtsYRange = null;
+        document.getElementById('mtsScaleMode').textContent = '[AUTO]';
+        mtsChart.options.scales.y.min = 0; delete mtsChart.options.scales.y.max;
+        mtsChart.update('none');
+    }}
+}}
+function resetAllScales() {{
+    resetYAxis('chop');
+    resetYAxis('mts');
+    document.getElementById('barZoomSlider').value = 130;
+    setBarZoom(130);
+}}
+
 function updateIndicatorTableAndHeaders(vals) {{
+    latestLiveMetrics = vals;
     const c12 = Number(vals.chop12) || 0;
     const c14 = Number(vals.chop14) || 0;
     const adx = Number(vals.adx) || 0;
@@ -721,7 +661,6 @@ function updateIndicatorTableAndHeaders(vals) {{
     document.getElementById('p1ChopVal').textContent = c12.toFixed(2);
     document.getElementById('p1ChopPill').textContent = c12.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12 >= 61.8 ? '(Choppy)' : (c12 <= 38.2 ? '(Trending)' : '(Transition)');
-
     document.getElementById('mtsStatusLine').innerHTML =
         '<span class="text-slate-200">MTS-ALL</span> ' +
         `<span style="color:#f43f5e">${{adx.toFixed(2)}}</span> ` +
@@ -737,120 +676,74 @@ function updateIndicatorTableAndHeaders(vals) {{
     const elCross = document.getElementById('tblCross');
     elCross.textContent = diP >= diM ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
     elCross.style.color = '#ffffff';
-
     const elAdx = document.getElementById('tblAdx');
     elAdx.textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
     elAdx.style.color = '#06b6d4';
-
     const elDi = document.getElementById('tblDi');
     elDi.textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
     elDi.style.color = '#ffffff';
-
     const elSlope = document.getElementById('tblSlope');
     elSlope.textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
     elSlope.style.color = slope >= 0 ? '#4ade80' : '#f43f5e';
-
     const elVol = document.getElementById('tblVol');
-    if (ratio >= 1.2) {{
-        elVol.textContent = 'Vol: High';
-        elVol.style.color = '#f59e0b';
-    }} else if (ratio <= 0.8) {{
-        elVol.textContent = 'Vol: Low';
-        elVol.style.color = '#4ade80';
-    }} else {{
-        elVol.textContent = 'Vol: Normal';
-        elVol.style.color = '#e2e8f0';
-    }}
-    const elAtr = document.getElementById('tblAtr');
-    elAtr.textContent = 'ATR 14: ' + atr.toFixed(2);
-    elAtr.style.color = '#3b82f6';
-    const elRatio = document.getElementById('tblRatio');
-    elRatio.textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
-    elRatio.style.color = '#84cc16';
-    const elMult = document.getElementById('tblMult');
-    elMult.textContent = 'Mult: ' + mult.toFixed(2);
-    elMult.style.color = '#06b6d4';
-
-    const elVrState = document.getElementById('tblVrState');
-    const elVrVal = document.getElementById('tblVrVal');
-    elVrVal.textContent = 'VR ' + vr.toFixed(2);
-    if (vr > 1.0) {{
-        elVrState.textContent = 'VR: Trending';
-        elVrState.style.color = '#4caf50';
-        elVrVal.style.color = '#4caf50';
-    }} else if (vr < 1.0) {{
-        elVrState.textContent = 'VR: Mean-Rev';
-        elVrState.style.color = '#f23645';
-        elVrVal.style.color = '#f23645';
-    }} else {{
-        elVrState.textContent = 'VR: Random Walk';
-        elVrState.style.color = '#9598a1';
-        elVrVal.style.color = '#9598a1';
-    }}
-    const elEr = document.getElementById('tblEr');
-    elEr.textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
-    elEr.style.color = '#10b981';
-
-    const elHurstState = document.getElementById('tblHurstState');
-    const elHurstVal = document.getElementById('tblHurstVal');
-    elHurstVal.textContent = 'H ' + hurst.toFixed(2);
-    if (hurst > 0.65) {{
-        elHurstState.textContent = 'Hurst: Strong Trend';
-        elHurstState.style.color = '#4caf50';
-        elHurstVal.style.color = '#4caf50';
-    }} else if (hurst > 0.55) {{
-        elHurstState.textContent = 'Hurst: Trending';
-        elHurstState.style.color = '#4caf50';
-        elHurstVal.style.color = '#4caf50';
-    }} else if (hurst < 0.35) {{
-        elHurstState.textContent = 'Hurst: Strong MR';
-        elHurstState.style.color = '#f23645';
-        elHurstVal.style.color = '#f23645';
-    }} else if (hurst < 0.45) {{
-        elHurstState.textContent = 'Hurst: Mean-Rev';
-        elHurstState.style.color = '#f23645';
-        elHurstVal.style.color = '#f23645';
-    }} else {{
-        elHurstState.textContent = 'Hurst: Random Walk';
-        elHurstState.style.color = '#9598a1';
-        elHurstVal.style.color = '#9598a1';
-    }}
-
+    if (ratio >= 1.2) {{ elVol.textContent = 'Vol: High'; elVol.style.color = '#f59e0b'; }}
+    else if (ratio <= 0.8) {{ elVol.textContent = 'Vol: Low'; elVol.style.color = '#4ade80'; }}
+    else {{ elVol.textContent = 'Vol: Normal'; elVol.style.color = '#e2e8f0'; }}
+    document.getElementById('tblAtr').textContent = 'ATR 14: ' + atr.toFixed(2);
+    document.getElementById('tblRatio').textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
+    document.getElementById('tblMult').textContent = 'Mult: ' + mult.toFixed(2);
+    document.getElementById('tblVrVal').textContent = 'VR ' + vr.toFixed(2);
+    document.getElementById('tblEr').textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
+    document.getElementById('tblHurstVal').textContent = 'H ' + hurst.toFixed(2);
     const elChopState = document.getElementById('tblChopState');
     const elChopVal = document.getElementById('tblChopVal');
     elChopVal.textContent = 'CHOP ' + c14.toFixed(2);
-    elChopVal.style.color = '#3b82f6';
-    if (c14 >= 61.8) {{
-        elChopState.textContent = 'CHOP: Choppy';
-        elChopState.style.color = '#f23645';
-    }} else if (c14 <= 38.2) {{
-        elChopState.textContent = 'CHOP: Trending';
-        elChopState.style.color = '#4caf50';
-    }} else {{
-        elChopState.textContent = 'CHOP: Transition';
-        elChopState.style.color = '#ff9800';
-    }}
+    if (c14 >= 61.8) {{ elChopState.textContent = 'CHOP: Choppy'; elChopState.style.color = '#f23645'; }}
+    else if (c14 <= 38.2) {{ elChopState.textContent = 'CHOP: Trending'; elChopState.style.color = '#4caf50'; }}
+    else {{ elChopState.textContent = 'CHOP: Transition'; elChopState.style.color = '#ff9800'; }}
 }}
 
-function renderFromTvWebhook(row) {{
+function normalizeTvRow(row) {{
+    const rawChop12 = row.chop12 ?? row.chop_12 ?? row.chop;
+    const rawChop14 = row.chop14 ?? row.chop_14 ?? rawChop12;
+    const hist = Array.isArray(row.history_json) ? row.history_json : [];
+    const lastHist = hist.length > 0 ? hist.at(-1) : null;
+    const chop12Val = Number(rawChop12 ?? (lastHist && (lastHist.chop12 ?? lastHist.chop_12 ?? lastHist.chop)) ?? 50);
+    const chop14Val = Number(rawChop14 ?? chop12Val);
+    return {{
+        ...row,
+        chop12: chop12Val,
+        chop14: chop14Val,
+        history_json: hist.map(p => ({{
+            t: p.t,
+            chop12: Number(p.chop12 ?? p.chop_12 ?? p.chop ?? chop12Val),
+            di_plus: Number(p.di_plus ?? row.di_plus ?? 0),
+            di_minus: Number(p.di_minus ?? row.di_minus ?? 0),
+            adx: Number(p.adx ?? row.adx ?? 0)
+        }}))
+    }};
+}}
+
+function renderFromTvWebhook(rawRow) {{
+    const row = normalizeTvRow(rawRow);
     lastTvPayload = row;
     updateIndicatorTableAndHeaders(row);
-    let hist = Array.isArray(row.history_json) ? [...row.history_json] : [];
+    let hist = [...row.history_json];
     if (hist.length === 0) {{
         hist = [{{
             t: new Date().toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
-            chop12: Number(row.chop12),
-            di_plus: Number(row.di_plus),
-            di_minus: Number(row.di_minus),
-            adx: Number(row.adx)
+            chop12: Number(row.chop12), di_plus: Number(row.di_plus), di_minus: Number(row.di_minus), adx: Number(row.adx)
         }}];
+    }} else {{
+        hist[hist.length - 1] = {{
+            ...hist.at(-1),
+            chop12: Number(row.chop12), di_plus: Number(row.di_plus), di_minus: Number(row.di_minus), adx: Number(row.adx)
+        }};
     }}
-    if (hist.length < barWindowCount && lastComputedHistory.length > 0) {{
-        const needed = barWindowCount - hist.length;
-        const backfill = lastComputedHistory.slice(-(needed + 1), -1);
-        hist = [...backfill, ...hist];
-    }}
-    const slice = hist.slice(-Math.min(barWindowCount, hist.length));
+    const win = Math.min(barWindowCount, hist.length);
+    const maxStart = Math.max(0, hist.length - win);
+    const startIdx = Math.round((barPanPct / 100) * maxStart);
+    const slice = hist.slice(startIdx, startIdx + win);
     const len = slice.length;
     chopChart.data.labels = slice.map(p => p.t);
     chopChart.data.datasets.at(0).data = slice.map(p => Number(p.chop12));
@@ -870,12 +763,7 @@ async function pollTradingViewWebhook() {{
     try {{
         const rowId = TF_ROW_MAP[currentTf] || 1;
         const url = SB_URL + '/rest/v1/tv_indicators?id=eq.' + rowId + '&select=*';
-        const res = await fetch(url, {{
-            headers: {{
-                'apikey': SB_ANON,
-                'Authorization': 'Bearer ' + SB_ANON
-            }}
-        }});
+        const res = await fetch(url, {{ headers: {{ 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON }} }});
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {{
             const row = rows.at(0);
@@ -890,198 +778,24 @@ async function pollTradingViewWebhook() {{
             }}
         }}
         tvSyncedActive = false;
-    }} catch (e) {{
-        tvSyncedActive = false;
-    }}
+    }} catch (e) {{ tvSyncedActive = false; }}
 }}
 pollTradingViewWebhook();
 setInterval(pollTradingViewWebhook, 8000);
 
-function rmaJS(arr, len) {{
-    const out = [arr.at(0)];
-    const a = 1.0 / len;
-    for (let i = 1; i < arr.length; i++) out.push(a * arr.at(i) + (1 - a) * out.at(i - 1));
-    return out;
-}}
-function smaJS(arr, len) {{
-    const out = [];
-    for (let i = 0; i < arr.length; i++) {{
-        let s = 0, c = 0;
-        for (let j = Math.max(0, i - len + 1); j <= i; j++) {{ s += arr.at(j); c++; }}
-        out.push(s / c);
-    }}
-    return out;
-}}
-function sampleVar(vals) {{
-    const m = vals.reduce((a, b) => a + b, 0) / vals.length;
-    return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
-}}
-function runPineMathOnBars(bars) {{
-    if (!bars || bars.length < 60) return;
-    const n = bars.length;
-    const high = bars.map(b => b.h);
-    const low  = bars.map(b => b.l);
-    const close = bars.map(b => b.c);
-    const times = bars.map(b => b.t);
-    const tr = [high.at(0) - low.at(0)];
-    for (let i = 1; i < n; i++) tr.push(Math.max(high.at(i) - low.at(i), Math.abs(high.at(i) - close.at(i - 1)), Math.abs(low.at(i) - close.at(i - 1))));
-    const plusDM = [0];
-    const minusDM = [0];
-    for (let i = 1; i < n; i++) {{
-        const up = high.at(i) - high.at(i - 1);
-        const dn = low.at(i - 1) - low.at(i);
-        plusDM.push((up > dn && up > 0) ? up : 0);
-        minusDM.push((dn > up && dn > 0) ? dn : 0);
-    }}
-    const trur = rmaJS(tr, 14);
-    const rmaP = rmaJS(plusDM, 14);
-    const rmaM = rmaJS(minusDM, 14);
-    const diPlus = smaJS(rmaP.map((p, i) => trur.at(i) ? (100 * p / trur.at(i)) : 0), 5);
-    const diMinus = smaJS(rmaM.map((m, i) => trur.at(i) ? (100 * m / trur.at(i)) : 0), 5);
-    const dx = diPlus.map((p, i) => (p + diMinus.at(i)) ? (100 * Math.abs(p - diMinus.at(i)) / (p + diMinus.at(i))) : 0);
-    const adx = rmaJS(dx, 14);
-    const rawAtr = rmaJS(tr, 14);
-    const atrAvg = smaJS(rawAtr, 50);
-    const ratioMult = atrAvg.at(-1) ? rawAtr.at(-1) / atrAvg.at(-1) : 1.0;
-    const multAtr = ratioMult * rawAtr.at(-1);
-    const logR1 = [];
-    for (let i = 1; i < n; i++) logR1.push(Math.log(close.at(i) / close.at(i - 1)));
-    const logRq = [];
-    for (let i = 5; i < n; i++) logRq.push(Math.log(close.at(i) / close.at(i - 5)));
-    const var1 = sampleVar(logR1.slice(-50));
-    const varq = sampleVar(logRq.slice(-50));
-    const vr = var1 > 0 ? (varq / (var1 * 5.0)) : 1.0;
-    const priceChg = Math.abs(close.at(-1) - close.at(-11));
-    let volSum = 0;
-    for (let i = n - 10; i < n; i++) volSum += Math.abs(close.at(i) - close.at(i - 1));
-    const er = volSum > 0 ? (priceChg / volSum) : 0;
-    const diffS = [];
-    for (let i = 2; i < n; i++) diffS.push(close.at(i) - close.at(i - 2));
-    const diffL = [];
-    for (let i = 10; i < n; i++) diffL.push(close.at(i) - close.at(i - 10));
-    const stdS = Math.sqrt(sampleVar(diffS.slice(-50)));
-    const stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
-    const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
-    function calcChop(len) {{
-        const out = new Array(n).fill(50);
-        for (let i = len; i < n; i++) {{
-            let hi = -Infinity, lo = Infinity, trSum = 0;
-            for (let j = i - len + 1; j <= i; j++) {{
-                if (high.at(j) > hi) hi = high.at(j);
-                if (low.at(j) < lo) lo = low.at(j);
-                trSum += tr.at(j);
-            }}
-            if (hi - lo > 0 && trSum > 0) out.splice(i, 1, 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len));
-        }}
-        return out;
-    }}
-    const chop12 = calcChop(12);
-    const chop14 = calcChop(14);
-    lastComputedHistory = times.map((t, idx) => ({{
-        t,
-        chop12: +chop12.at(idx).toFixed(2),
-        di_plus: +diPlus.at(idx).toFixed(2),
-        di_minus: +diMinus.at(idx).toFixed(2),
-        adx: +adx.at(idx).toFixed(2)
-    }}));
-    if (tvSyncedActive) {{
-        if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
-        return;
-    }}
-    const tail = Math.min(barWindowCount, n);
-    const tLabels = times.slice(-tail);
-    chopChart.data.labels = tLabels;
-    chopChart.data.datasets.at(0).data = chop12.slice(-tail).map(v => +v.toFixed(2));
-    chopChart.data.datasets.at(1).data = new Array(tail).fill(61.8);
-    chopChart.data.datasets.at(2).data = new Array(tail).fill(50.0);
-    chopChart.data.datasets.at(3).data = new Array(tail).fill(38.2);
-    chopChart.update('none');
-    mtsChart.data.labels = tLabels;
-    mtsChart.data.datasets.at(0).data = diPlus.slice(-tail).map(v => +v.toFixed(2));
-    mtsChart.data.datasets.at(1).data = diMinus.slice(-tail).map(v => +v.toFixed(2));
-    mtsChart.data.datasets.at(2).data = adx.slice(-tail).map(v => +v.toFixed(2));
-    mtsChart.data.datasets.at(3).data = new Array(tail).fill(25.0);
-    mtsChart.update('none');
-    updateIndicatorTableAndHeaders({{
-        chop12: chop12.at(-1),
-        chop14: chop14.at(-1),
-        adx: adx.at(-1),
-        adx_slope: adx.at(-1) - adx.at(-2),
-        di_plus: diPlus.at(-1),
-        di_minus: diMinus.at(-1),
-        atr14: rawAtr.at(-1),
-        atr_ratio: ratioMult,
-        atr_mult: multAtr,
-        vr: vr,
-        er: er,
-        hurst: hurst
-    }});
-}}
-
-async function connectLiveGoldStream(tf) {{
-    currentTf = tf;
-    if (goldSocket) {{
-        try {{ goldSocket.close(); }} catch (e) {{}}
-        goldSocket = null;
-    }}
-    try {{
-        const apiDomain = ['api', 'binance', 'com'].join('.');
-        const streamDomain = ['stream', 'binance', 'com:9443'].join('.');
-        const apiHost = 'https://' + apiDomain + '/api/v3/klines';
-        const res = await fetch(apiHost + '?symbol=PAXGUSDT&interval=' + tf + '&limit=500');
-        const klines = await res.json();
-        liveBars = klines.map(k => {{
-            const d = new Date(k.at(0));
-            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            return {{ openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
-        }});
-        runPineMathOnBars(liveBars);
-        const wsHost = 'wss://' + streamDomain + '/ws/paxgusdt@kline_';
-        goldSocket = new WebSocket(wsHost + tf);
-        goldSocket.onopen = () => {{
-            if (!tvSyncedActive) {{
-                const badge = document.getElementById('wsStatusBadge');
-                badge.textContent = '● FALLBACK WS (' + tf.toUpperCase() + ')';
-                badge.className = 'text-[9px] font-mono-tech text-cyan-300 font-bold';
-            }}
-        }};
-        goldSocket.onmessage = (event) => {{
-            const msg = JSON.parse(event.data);
-            if (!msg.k || liveBars.length < 60) return;
-            const k = msg.k;
-            const d = new Date(k.t);
-            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            const barObj = {{ openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
-            if (liveBars.at(-1).openTime === k.t) liveBars.splice(liveBars.length - 1, 1, barObj);
-            else {{
-                liveBars.push(barObj);
-                if (liveBars.length > 500) liveBars.shift();
-            }}
-            runPineMathOnBars(liveBars);
-            if (!mt5LiveTickActive) {{
-                document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
-                document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
-            }}
-        }};
-    }} catch (err) {{}}
-}}
-
 function changeTimeframe(streamTf, tvTf) {{
+    currentTf = streamTf;
     ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {{
         const btn = document.getElementById('tfBtn' + id);
         if (!btn) return;
-        if (id === streamTf) {{
-            btn.className = 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold';
-        }} else {{
-            btn.className = 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
-        }}
+        btn.className = (id === streamTf)
+            ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold'
+            : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
     }});
     lastTvPayload = null;
     renderTradingView(tvTf);
-    connectLiveGoldStream(streamTf);
     pollTradingViewWebhook();
 }}
-connectLiveGoldStream('1m');
 
 const mt5Ctx = document.getElementById('mt5ExecChart').getContext('2d');
 const mt5ExecChart = new Chart(mt5Ctx, {{
