@@ -200,7 +200,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:16px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:14px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
