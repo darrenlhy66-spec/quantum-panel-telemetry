@@ -198,8 +198,9 @@ page_code = f"""<!DOCTYPE html>
                 </div>
             </div>
 
-            <div id="tvPaneBox" style="height: 370px;" class="w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
+            <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:10px; background:#1e293b; color:#fff;"></div>
             </div>
 
             <div class="relative">
@@ -909,34 +910,80 @@ function runPineMathOnBars(bars) {{
 }}
 
 let tvCandles = false;
+let candleStore = new Map(), olderLoaded = false, loading = false, lastSig = '';
+
+async function fetchCandles(tf, offset) {{
+    const res = await fetch(SB_URL + '/rest/v1/tv_candles?tf=eq.' + TF_ROW_MAP[tf] + '&order=t.desc&limit=1000&offset=' + offset,
+        {{ headers: {{ apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON }} }});
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+}}
+
 async function pollTvCandles() {{
+    if (loading) return;
+    loading = true;
     const tf = currentTf;
     try {{
-        const res = await fetch(SB_URL + '/rest/v1/tv_candles?tf=eq.' + TF_ROW_MAP[tf] + '&order=t.desc&limit=1000',
-            {{ headers: {{ apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON }} }});
-        const data = await res.json();
-        if (tf !== currentTf || !Array.isArray(data) || data.length < 60) return;
-        if (!tvCandles) needFit = true;
-        tvCandles = true;
-        liveBars = data.reverse().map(r => ({{
-            openTime: r.t * 1000,
-            t: new Date(r.t * 1000).toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
-            o: r.o, h: r.h, l: r.l, c: r.c
-        }}));
-        runPineMathOnBars(liveBars);
-        if (!mt5LiveTickActive) {{
-            document.getElementById('mt5Bid').textContent = liveBars.at(-1).c.toFixed(2);
-            document.getElementById('mt5Ask').textContent = (liveBars.at(-1).c + 0.30).toFixed(2);
+        const data = await fetchCandles(tf, 0);
+        // first load only: page back through older candles (up to 10,000)
+        if (!olderLoaded && data.length === 1000) {{
+            for (let off = 1000; off < 10000 && tf === currentTf; off += 1000) {{
+                const page = await fetchCandles(tf, off);
+                data.push(...page);
+                if (page.length < 1000) break;
+            }}
+        }}
+        if (tf === currentTf) {{
+            olderLoaded = true;
+            data.forEach(r => candleStore.set(r.t, r));
+            const sorted = [...candleStore.values()].sort((x, y) => x.t - y.t);
+            const sig = JSON.stringify([sorted.length, sorted.at(-1)]);
+            if (sorted.length >= 60 && sig !== lastSig) {{
+                lastSig = sig;
+                if (!tvCandles) needFit = true;
+                tvCandles = true;
+                liveBars = sorted.map(r => ({{
+                    openTime: r.t * 1000,
+                    t: new Date(r.t * 1000).toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
+                    o: r.o, h: r.h, l: r.l, c: r.c
+                }}));
+                runPineMathOnBars(liveBars);
+                if (!mt5LiveTickActive) {{
+                    document.getElementById('mt5Bid').textContent = liveBars.at(-1).c.toFixed(2);
+                    document.getElementById('mt5Ask').textContent = (liveBars.at(-1).c + 0.30).toFixed(2);
+                }}
+            }}
         }}
     }} catch (e) {{}}
+    loading = false;
 }}
 setInterval(pollTvCandles, 5000);
+
+// Countdown to the close of the forming candle, shown under the last price
+setInterval(() => {{
+    const el = document.getElementById('barCountdown');
+    const last = liveBars.at(-1);
+    const span = TF_ROW_MAP[currentTf] * 60000;
+    const y = last ? candles.priceToCoordinate(last.c) : null;
+    // hide when the feed is stale or the market is closed
+    if (y === null || Date.now() - last.openTime > span * 3) {{ el.style.display = 'none'; return; }}
+    const sec = Math.ceil((span - ((Date.now() - last.openTime) % span)) / 1000);
+    const h = Math.floor(sec / 3600);
+    el.textContent = (h ? h + ':' : '') + String(Math.floor(sec % 3600 / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    el.style.width = priceChart.priceScale('right').width() + 'px';
+    el.style.top = (y + 10) + 'px';
+    el.style.display = 'block';
+}}, 250);
 
 function connectLiveGoldStream(tf) {{
     currentTf = tf;
     tvCandles = false;
     liveBars = [];
     rows = [];
+    candleStore = new Map();
+    olderLoaded = false;
+    loading = false;
+    lastSig = '';
     [candles, chopLine, diPLine, diMLine, adxLine].forEach(x => x.setData([]));
     const badge = document.getElementById('wsStatusBadge');
     badge.textContent = '● WAITING FOR PEPPERSTONE ' + tf.toUpperCase();
