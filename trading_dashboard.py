@@ -29,6 +29,7 @@ TW_URL = "https://cdn.tailwindcss.com"
 CJ_URL = "https://cdn.jsdelivr.net/npm/chart.js"
 SB_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 TV_URL = "https://s3.tradingview.com/tv.js"
+LWC_URL = "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
 GF_URL = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
 
 page_code = f"""<!DOCTYPE html>
@@ -39,7 +40,8 @@ page_code = f"""<!DOCTYPE html>
 <script src="{TW_URL}"></script>
 <script src="{CJ_URL}"></script>
 <script src="{SB_JS_URL}"></script>
-<script src="https://s3.tradingview.com/tv.js"></script>
+<script src="{TV_URL}"></script>
+<script src="{LWC_URL}"></script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
@@ -125,10 +127,10 @@ page_code = f"""<!DOCTYPE html>
     }}
     ::-webkit-scrollbar {{ width: 5px; height: 5px; }}
     ::-webkit-scrollbar-thumb {{ background: rgba(0, 240, 255, 0.3); border-radius: 4px; }}
-    .text-\\[8\\.5px\\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
-    .text-\\[9px\\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
-    .text-\\[9\\.5px\\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
-    .text-\\[10px\\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
+    .text-\[8\.5px\] {{ font-size: 10.5px !important; line-height: 1.3 !important; }}
+    .text-\[9px\]   {{ font-size: 11px !important;   line-height: 1.35 !important; }}
+    .text-\[9\.5px\] {{ font-size: 11.5px !important; line-height: 1.35 !important; }}
+    .text-\[10px\]  {{ font-size: 12px !important;   line-height: 1.4 !important; }}
 </style>
 </head>
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
@@ -179,7 +181,8 @@ page_code = f"""<!DOCTYPE html>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
                 <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-amber-400 font-bold">● CONNECTING TV REALTIME...</span>
+                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-amber-400 font-bold">● SYNCED LWC + TV</span>
+                    <span id="crosshairTimeBadge" class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 text-cyan-300">CURSOR: --:--</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-500 mr-1">SYNC TF:</span>
@@ -194,41 +197,33 @@ page_code = f"""<!DOCTYPE html>
                     <span class="text-slate-500">BARS:</span>
                     <input id="barZoomSlider" type="range" min="20" max="240" value="130" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400 cursor-pointer">
                     <span id="barZoomVal" class="text-cyan-300 w-6">130</span>
-                    <span class="text-slate-500 ml-1">PAN:</span>
-                    <input id="barPanSlider" type="range" min="0" max="100" value="100" oninput="setBarPan(this.value)" class="w-14 accent-emerald-400 cursor-pointer" title="Scrub indicator history window">
                     <button onclick="resetAllScales()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400">AUTO</button>
                 </div>
             </div>
 
-            <div class="rounded-lg overflow-hidden border border-slate-800 bg-[#0d1117] flex flex-col">
-                <div id="tvPaneBox" class="relative h-[340px] border-b border-slate-800/80">
-                    <div class="absolute top-2 left-2.5 z-10 font-mono-tech text-[10px] bg-slate-950/85 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-2">
-                        <span class="text-cyan-300 font-bold">XAUUSD • <span id="lwcTfTag">1M</span></span>
-                        <span id="lwcOhlcLegend" class="text-slate-300">O --.-- H --.-- L --.-- C --.--</span>
-                    </div>
-                    <div id="lwcPriceContainer" class="w-full h-full"></div>
+            <div id="tvPaneBox" style="height: 370px;" class="w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950" onwheel="handleWheelZoom(event)">
+                <div id="tv_clean_chart" class="w-full h-full"></div>
+            </div>
+
+            <div class="relative">
+                <div class="flex items-center justify-between font-mono-tech text-[9px] text-slate-400 mb-1">
+                    <span>CHOP 12 0 <span id="p1ChopVal" class="text-white font-bold">--.--</span> <span id="p1ChopStateTag" class="text-cyan-300">(Transition)</span></span>
+                    <span>61.8 • 50.0 • 38.2 <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button> <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span></span>
                 </div>
-                <div id="chopPaneBox" class="relative h-[118px] border-b border-slate-800/80">
-                    <div class="absolute top-1.5 left-2.5 z-10 font-mono-tech text-[9.5px] bg-slate-950/85 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-2">
-                        <span class="text-white font-bold">CHOP</span>
-                        <span class="text-slate-400">12 0</span>
-                        <span id="p1ChopVal" class="text-cyan-300 font-bold">--.--</span>
-                        <span id="p1ChopStateTag" class="text-amber-300">(Transition)</span>
-                    </div>
-                    <div class="absolute top-1.5 right-[76px] z-10 font-mono-tech text-[9px] text-slate-400 flex items-center gap-1.5">
-                        <span>61.8 • 50.0 • 38.2</span>
-                        <button onclick="resetYAxis('chop')" id="chopScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button>
-                        <span id="p1ChopPill" class="px-1.5 py-0.5 rounded bg-white text-slate-950 font-bold">--.--</span>
-                    </div>
-                    <div id="lwcChopContainer" class="w-full h-full"></div>
+                <div id="chopPaneBox" style="height: 110px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
+                    <canvas id="chop12Canvas"></canvas>
+                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'chop')" ontouchstart="startYAxisDrag(event,'chop')" title="Drag to scale CHOP Y-axis"></div>
                 </div>
-                <div id="mtsPaneBox" class="relative h-[155px]">
-                    <div class="absolute top-1.5 left-2.5 z-10 font-mono-tech text-[9.5px] bg-slate-950/85 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-2">
-                        <span id="mtsStatusLine" class="text-slate-300">MTS-ALL --.--</span>
-                        <span class="text-slate-500">DI+ • DI- • ADX • 25</span>
-                        <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button>
-                    </div>
-                    <div id="lwcMtsContainer" class="w-full h-full"></div>
+            </div>
+
+            <div class="relative">
+                <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[9px] text-slate-400 mb-1">
+                    <span id="mtsStatusLine">MTS-ALL --.--</span>
+                    <span>DI+ • DI- • ADX • 25 <button onclick="resetYAxis('mts')" id="mtsScaleMode" class="text-cyan-400 hover:underline">[AUTO]</button></span>
+                </div>
+                <div id="mtsPaneBox" style="height: 135px;" class="relative w-full rounded border border-slate-800 bg-slate-950/80">
+                    <canvas id="mtsAllCanvas"></canvas>
+                    <div class="y-axis-grip" onmousedown="startYAxisDrag(event,'mts')" ontouchstart="startYAxisDrag(event,'mts')" title="Drag to scale MTS Y-axis"></div>
                 </div>
             </div>
 
@@ -483,6 +478,220 @@ const SB_ANON = "{SB_ANON}";
 const ACCOUNT_ID = "account_a";
 const TF_ROW_MAP = {{ '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 }};
 
+function renderTradingView(tvInterval) {{
+    const container = document.getElementById('tv_clean_chart');
+    if (!container || typeof TradingView === 'undefined') return;
+    container.innerHTML = '';
+    new TradingView.widget({{
+        "autosize": true,
+        "symbol": "PEPPERSTONE:XAUUSD",
+        "interval": tvInterval,
+        "timezone": "Asia/Kuala_Lumpur",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "backgroundColor": "#0d1117",
+        "gridColor": "rgba(255, 255, 255, 0.04)",
+        "hide_top_toolbar": true,
+        "hide_side_toolbar": true,
+        "hide_legend": false,
+        "allow_symbol_change": false,
+        "save_image": true,
+        "withdateranges": true,
+        "container_id": "tv_clean_chart"
+    }});
+}}
+
+let lwcPriceChart = null, lwcCandleSeries = null;
+let lwcChopChart = null, lwcChopLine = null, lwcChop618 = null, lwcChop50 = null, lwcChop382 = null;
+let lwcMtsChart = null, lwcDiPlus = null, lwcDiMinus = null, lwcAdx = null, lwcAdx25 = null;
+let isSyncingRange = false;
+let historyByTime = new Map();
+
+function initSyncedCharts() {{
+    const priceEl = document.getElementById('tv_clean_chart');
+    const chopCanvas = document.getElementById('chop12Canvas');
+    const mtsCanvas = document.getElementById('mtsAllCanvas');
+    if (!priceEl || !chopCanvas || !mtsCanvas || typeof LightweightCharts === 'undefined') return;
+
+    priceEl.innerHTML = '';
+    const chopParent = chopCanvas.parentElement;
+    const mtsParent = mtsCanvas.parentElement;
+    chopCanvas.style.display = 'none';
+    mtsCanvas.style.display = 'none';
+
+    const chopDiv = document.getElementById('lwc_chop_pane') || document.createElement('div');
+    chopDiv.id = 'lwc_chop_pane';
+    chopDiv.className = 'w-full h-full';
+    if (!chopDiv.parentElement) chopParent.insertBefore(chopDiv, chopCanvas);
+
+    const mtsDiv = document.getElementById('lwc_mts_pane') || document.createElement('div');
+    mtsDiv.id = 'lwc_mts_pane';
+    mtsDiv.className = 'w-full h-full';
+    if (!mtsDiv.parentElement) mtsParent.insertBefore(mtsDiv, mtsCanvas);
+
+    const commonOpts = (heightPx, showTime) => ({{
+        width: priceEl.clientWidth || 760,
+        height: heightPx,
+        layout: {{ background: {{ color: '#0d1117' }}, textColor: '#9598a1', fontFamily: 'JetBrains Mono, monospace', fontSize: 10 }},
+        grid: {{ vertLines: {{ color: 'rgba(255,255,255,0.03)' }}, horzLines: {{ color: 'rgba(255,255,255,0.04)' }} }},
+        crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
+        rightPriceScale: {{ minimumWidth: 64, borderColor: '#1e293b' }},
+        timeScale: {{ visible: showTime, borderColor: '#1e293b', timeVisible: true, secondsVisible: false }}
+    }});
+
+    lwcPriceChart = LightweightCharts.createChart(priceEl, commonOpts(priceEl.clientHeight || 370, false));
+    lwcCandleSeries = lwcPriceChart.addCandlestickSeries({{
+        upColor: '#00bcd4', downColor: '#f97316',
+        borderUpColor: '#00bcd4', borderDownColor: '#f97316',
+        wickUpColor: '#00bcd4', wickDownColor: '#f97316'
+    }});
+
+    lwcChopChart = LightweightCharts.createChart(chopDiv, commonOpts(chopParent.clientHeight || 110, false));
+    lwcChopLine = lwcChopChart.addLineSeries({{ color: '#ffffff', lineWidth: 1.75, priceLineVisible: false }});
+    lwcChop618 = lwcChopChart.addLineSeries({{ color: '#eab308', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
+    lwcChop50  = lwcChopChart.addLineSeries({{ color: '#787b86', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false }});
+    lwcChop382 = lwcChopChart.addLineSeries({{ color: '#38bdf8', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
+
+    lwcMtsChart = LightweightCharts.createChart(mtsDiv, commonOpts(mtsParent.clientHeight || 135, true));
+    lwcDiPlus  = lwcMtsChart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5, priceLineVisible: false }});
+    lwcDiMinus = lwcMtsChart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false }});
+    lwcAdx     = lwcMtsChart.addLineSeries({{ color: '#e11d48', lineWidth: 2.0, priceLineVisible: false }});
+    lwcAdx25   = lwcMtsChart.addLineSeries({{ color: 'rgba(255,255,255,0.35)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
+
+    const charts = [lwcPriceChart, lwcChopChart, lwcMtsChart];
+    charts.forEach((srcChart) => {{
+        srcChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {{
+            if (!range || isSyncingRange) return;
+            isSyncingRange = true;
+            charts.forEach((dstChart) => {{
+                if (dstChart !== srcChart) dstChart.timeScale().setVisibleLogicalRange(range);
+            }});
+            isSyncingRange = false;
+        }});
+        srcChart.subscribeCrosshairMove((param) => {{
+            if (!param || !param.time) return;
+            const ts = Number(param.time);
+            const d = new Date(ts * 1000);
+            const label = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            const badge = document.getElementById('crosshairTimeBadge');
+            if (badge) badge.textContent = 'CURSOR: ' + label;
+            const rec = historyByTime.get(ts);
+            if (rec) {{
+                updateIndicatorTableAndHeaders(rec);
+            }}
+            charts.forEach((dstChart) => {{
+                if (dstChart !== srcChart) {{
+                    const series = dstChart === lwcPriceChart ? lwcCandleSeries : (dstChart === lwcChopChart ? lwcChopLine : lwcAdx);
+                    const pt = param.seriesData ? param.seriesData.get(lwcCandleSeries) || param.seriesData.get(lwcChopLine) || param.seriesData.get(lwcAdx) : null;
+                    if (pt && typeof pt.value === 'number') dstChart.setCrosshairPosition(pt.value, param.time, series);
+                }}
+            }});
+        }});
+    }});
+
+    window.addEventListener('resize', () => {{
+        const w = priceEl.clientWidth || 760;
+        lwcPriceChart.applyOptions({{ width: w, height: priceEl.clientHeight || 370 }});
+        lwcChopChart.applyOptions({{ width: w, height: chopParent.clientHeight || 110 }});
+        lwcMtsChart.applyOptions({{ width: w, height: mtsParent.clientHeight || 135 }});
+    }});
+}}
+
+function pushSyncedSeries(bars, computedSeries) {{
+    if (!lwcPriceChart || !Array.isArray(bars) || bars.length === 0) return;
+    const candles = bars.map(b => ({{
+        time: Math.floor((b.openTime || Date.now()) / 1000),
+        open: Number(b.o ?? b.c),
+        high: Number(b.h),
+        low: Number(b.l),
+        close: Number(b.c)
+    }}));
+    lwcCandleSeries.setData(candles);
+
+    const chopData = [], band618 = [], band50 = [], band382 = [];
+    const diPlusData = [], diMinusData = [], adxData = [], adx25Data = [];
+    historyByTime.clear();
+
+    computedSeries.forEach((pt, i) => {{
+        const t = candles[i] ? candles[i].time : null;
+        if (!t) return;
+        const c12 = Number(pt.chop12);
+        const c14 = Number(pt.chop14 ?? pt.chop12);
+        const dp  = Number(pt.di_plus);
+        const dm  = Number(pt.di_minus);
+        const ax  = Number(pt.adx);
+        chopData.push({{ time: t, value: c12 }});
+        band618.push({{ time: t, value: 61.8 }});
+        band50.push({{ time: t, value: 50.0 }});
+        band382.push({{ time: t, value: 38.2 }});
+        diPlusData.push({{ time: t, value: dp }});
+        diMinusData.push({{ time: t, value: dm }});
+        adxData.push({{ time: t, value: ax }});
+        adx25Data.push({{ time: t, value: 25.0 }});
+        historyByTime.set(t, {{
+            chop12: c12, chop14: c14, di_plus: dp, di_minus: dm, adx: ax,
+            adx_slope: Number(pt.adx_slope ?? 0),
+            atr14: Number(pt.atr14 ?? 0),
+            atr_ratio: Number(pt.atr_ratio ?? 1),
+            atr_mult: Number(pt.atr_mult ?? 0),
+            vr: Number(pt.vr ?? 1),
+            er: Number(pt.er ?? 0),
+            hurst: Number(pt.hurst ?? 0.5)
+        }});
+    }});
+
+    lwcChopLine.setData(chopData);
+    lwcChop618.setData(band618);
+    lwcChop50.setData(band50);
+    lwcChop382.setData(band382);
+    lwcDiPlus.setData(diPlusData);
+    lwcDiMinus.setData(diMinusData);
+    lwcAdx.setData(adxData);
+    lwcAdx25.setData(adx25Data);
+}}
+
+initSyncedCharts();
+renderTradingView("1");
+
+function playProfitLockChime() {{
+    try {{
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [0, 0.22, 0.44].forEach((offset, idx) => {{
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 660 + (idx * 165);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + offset);
+            osc.stop(ctx.currentTime + offset + 0.19);
+        }});
+    }} catch (e) {{}}
+}}
+
+setInterval(() => {{
+    const now = new Date();
+    document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
+    const mytStr = now.toLocaleString('en-US', {{ timeZone: 'Asia/Kuala_Lumpur' }});
+    const mytNow = new Date(mytStr);
+    const nextOpen = new Date(mytNow);
+    nextOpen.setHours(6, 0, 0, 0);
+    if (mytNow >= nextOpen) nextOpen.setDate(nextOpen.getDate() + 1);
+    const diffSec = Math.max(0, Math.floor((nextOpen - mytNow) / 1000));
+    const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(diffSec % 60).padStart(2, '0');
+    const cdStr = hh + ':' + mm + ':' + ss;
+    document.getElementById('nextResetClock').textContent = cdStr;
+    const jamCd = document.getElementById('jamCountdown');
+    if (jamCd) jamCd.textContent = cdStr;
+}}, 1000);
+
 let barWindowCount = 130;
 let chopYRange = null;
 let mtsYRange = null;
@@ -494,323 +703,338 @@ let currentTf = '1m';
 let tvSyncedActive = false;
 let mt5LiveTickActive = false;
 let prevProfitLocked = false;
-let latestLiveMetrics = null;
-const barLookupMap = new Map();
 
-let barWindowCount = 130;
-let barPanPct = 100;
-let chopYRange = null;
-let mtsYRange = null;
-let lastTvPayload = null;
-let liveBars = [];
-let goldSocket = null;
-let currentTf = '1m';
-let tvSyncedActive = false;
-let mt5LiveTickActive = false;
-let prevProfitLocked = false;
-let latestLiveMetrics = null;
-const barLookupMap = new Map();
-
-const priceEl = document.getElementById('lwcPriceContainer');
-const chopEl  = document.getElementById('lwcChopContainer');
-const mtsEl   = document.getElementById('lwcMtsContainer');
-
-function makePaneCanvas(el) {{
-    if (!el) return null;
-    el.innerHTML = '';
-    const c = document.createElement('canvas');
-    c.className = 'w-full h-full block cursor-grab active:cursor-grabbing';
-    el.appendChild(c);
-    return c;
+function setBarZoom(val) {{
+    barWindowCount = parseInt(val, 10);
+    document.getElementById('barZoomVal').textContent = barWindowCount;
+    if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
+    else if (liveBars.length >= 60) runPineMathOnBars(liveBars);
 }}
-const priceCanvas = makePaneCanvas(priceEl);
-const chopCanvas  = makePaneCanvas(chopEl);
-const mtsCanvas   = makePaneCanvas(mtsEl);
-
-const seriesByIdx = [];
-let hoverIdx = -1;
-let isDraggingPan = false;
-let dragStartX = 0;
-let dragStartPan = 100;
-
-function drawAllThreePanes() {{
-    if (!priceCanvas || !chopCanvas || !mtsCanvas || seriesByIdx.length < 2) return;
-    const n = seriesByIdx.length;
-    const win = Math.max(20, Math.min(barWindowCount, n));
-    const maxStart = Math.max(0, n - win);
-    const start = Math.round((barPanPct / 100) * maxStart);
-    const vis = seriesByIdx.slice(start, start + win);
-
-    const prep = (canvas, fallbackH) => {{
-        const r = canvas.getBoundingClientRect();
-        const w = Math.max(240, Math.floor(r.width || 800));
-        const h = Math.max(60, Math.floor(r.height || fallbackH));
-        if (canvas.width !== w || canvas.height !== h) {{ canvas.width = w; canvas.height = h; }}
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#0d1117';
-        ctx.fillRect(0, 0, w, h);
-        return {{ ctx, pw: w - 68, ph: h, w, h }};
-    }};
-
-    // 1. Candles
-    {{
-        const {{ ctx, pw, ph }} = prep(priceCanvas, 340);
-        let lo = Infinity, hi = -Infinity;
-        vis.forEach(d => {{ if (d.l < lo) lo = d.l; if (d.h > hi) hi = d.h; }});
-        const span = Math.max(0.01, hi - lo);
-        const yPx = (v) => ph - 18 - ((v - lo) / span) * (ph - 36);
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-        for (let g = 0; g <= 4; g++) {{
-            const gy = 18 + (g / 4) * (ph - 36);
-            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(pw, gy); ctx.stroke();
-        }}
-        const step = pw / vis.length;
-        vis.forEach((d, i) => {{
-            const x = i * step + step * 0.5;
-            const up = d.c >= d.o;
-            ctx.strokeStyle = up ? '#089981' : '#f23645';
-            ctx.beginPath(); ctx.moveTo(x, yPx(d.h)); ctx.lineTo(x, yPx(d.l)); ctx.stroke();
-            ctx.fillStyle = up ? '#089981' : '#f23645';
-            const top = Math.min(yPx(d.o), yPx(d.c));
-            const hBar = Math.max(1.5, Math.abs(yPx(d.c) - yPx(d.o)));
-            ctx.fillRect(x - Math.max(1, step * 0.34), top, Math.max(2, step * 0.68), hBar);
-        }});
-        ctx.fillStyle = '#9598a1'; ctx.font = '10px JetBrains Mono';
-        for (let g = 0; g <= 4; g++) {{
-            const val = hi - (g / 4) * span;
-            ctx.fillText(val.toFixed(2), pw + 6, 21 + (g / 4) * (ph - 36));
-        }}
-        if (hoverIdx >= 0 && hoverIdx < vis.length) {{
-            const hx = hoverIdx * step + step * 0.5;
-            ctx.strokeStyle = 'rgba(0,240,255,0.5)'; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, ph); ctx.stroke(); ctx.setLineDash([]);
-        }}
-    }}
-
-    // 2. CHOP 12
-    {{
-        const {{ ctx, pw, ph }} = prep(chopCanvas, 118);
-        const yPx = (v) => ph - 10 - ((Math.max(20, Math.min(80, v)) - 20) / 60) * (ph - 20);
-        ctx.strokeStyle = '#eab308'; ctx.beginPath(); ctx.moveTo(0, yPx(61.8)); ctx.lineTo(pw, yPx(61.8)); ctx.stroke();
-        ctx.strokeStyle = '#787b86'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, yPx(50)); ctx.lineTo(pw, yPx(50)); ctx.stroke(); ctx.setLineDash([]);
-        ctx.strokeStyle = '#2962ff'; ctx.beginPath(); ctx.moveTo(0, yPx(38.2)); ctx.lineTo(pw, yPx(38.2)); ctx.stroke();
-        const step = pw / Math.max(1, vis.length - 1);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath();
-        vis.forEach((d, i) => {{ const x = i * step, y = yPx(d.chop12); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }});
-        ctx.stroke();
-        ctx.fillStyle = '#9598a1'; ctx.font = '10px JetBrains Mono';
-        ctx.fillText('80', pw + 6, 14); ctx.fillText('50', pw + 6, yPx(50) + 4); ctx.fillText('20', pw + 6, ph - 6);
-        if (hoverIdx >= 0 && hoverIdx < vis.length) {{
-            const hx = hoverIdx * step;
-            ctx.strokeStyle = 'rgba(0,240,255,0.5)'; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, ph); ctx.stroke(); ctx.setLineDash([]);
-        }}
-    }}
-
-    // 3. MTS-ALL
-    {{
-        const {{ ctx, pw, ph }} = prep(mtsCanvas, 155);
-        const yPx = (v) => ph - 22 - ((Math.max(0, Math.min(70, v)) - 0) / 70) * (ph - 32);
-        const step = pw / Math.max(1, vis.length - 1);
-        const drawLine = (key, color, lw) => {{
-            ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
-            vis.forEach((d, i) => {{ const x = i * step, y = yPx(d[key]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }});
-            ctx.stroke();
-        }};
-        drawLine('di_plus', '#2962ff', 1.4);
-        drawLine('di_minus', '#ff9800', 1.4);
-        drawLine('adx', '#e11d48', 2.0);
-        ctx.fillStyle = '#787b86'; ctx.font = '10px JetBrains Mono';
-        for (let i = 0; i < vis.length; i += Math.max(1, Math.floor(vis.length / 8))) {{
-            ctx.fillText(vis.at(i).tLabel, i * step, ph - 5);
-        }}
-        ctx.fillStyle = '#9598a1';
-        ctx.fillText('60', pw + 6, yPx(60) + 4); ctx.fillText('25', pw + 6, yPx(25) + 4); ctx.fillText('0', pw + 6, yPx(0));
-        if (hoverIdx >= 0 && hoverIdx < vis.length) {{
-            const hx = hoverIdx * step;
-            const d = vis.at(hoverIdx);
-            ctx.strokeStyle = 'rgba(0,240,255,0.5)'; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, ph); ctx.stroke(); ctx.setLineDash([]);
-            document.getElementById('lwcOhlcLegend').innerHTML = 'O ' + d.o.toFixed(2) + ' H ' + d.h.toFixed(2) + ' L ' + d.l.toFixed(2) + ' C ' + d.c.toFixed(2);
-            document.getElementById('p1ChopVal').textContent = d.chop12.toFixed(2);
-            document.getElementById('p1ChopPill').textContent = d.chop12.toFixed(2);
-        }}
-    }}
+function handleWheelZoom(e) {{
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 12 : -12;
+    const next = Math.max(20, Math.min(240, barWindowCount + delta));
+    document.getElementById('barZoomSlider').value = next;
+    setBarZoom(next);
 }}
-
-[priceCanvas, chopCanvas, mtsCanvas].forEach(c => {{
-    if (!c) return;
-    c.addEventListener('mousedown', (e) => {{ isDraggingPan = true; dragStartX = e.clientX; dragStartPan = barPanPct; }});
-    c.addEventListener('mousemove', (e) => {{
-        const r = c.getBoundingClientRect();
-        const win = Math.max(20, Math.min(barWindowCount, seriesByIdx.length || 1));
-        hoverIdx = Math.max(0, Math.min(win - 1, Math.floor(((e.clientX - r.left) / Math.max(1, r.width - 68)) * win)));
-        if (isDraggingPan) {{
-            const dx = e.clientX - dragStartX;
-            barPanPct = Math.max(0, Math.min(100, dragStartPan - (dx / Math.max(1, r.width)) * 100));
-            const panEl = document.getElementById('barPanSlider');
-            if (panEl) panEl.value = Math.round(barPanPct);
+function startYAxisDrag(e, which) {{
+    e.preventDefault();
+    document.body.classList.add('is-dragging');
+    const chart = which === 'chop' ? chopChart : mtsChart;
+    const yScale = chart.scales.y;
+    const mid = (yScale.min + yScale.max) / 2.0;
+    const halfSpan = Math.max(1.0, (yScale.max - yScale.min) / 2.0);
+    const startY = e.touches ? e.touches.item(0).clientY : e.clientY;
+    function onMove(ev) {{
+        const curY = ev.touches ? ev.touches.item(0).clientY : ev.clientY;
+        const dy = curY - startY;
+        const factor = Math.max(0.15, Math.min(5.0, Math.exp(dy * 0.012)));
+        const newHalf = halfSpan * factor;
+        const rangeObj = {{ min: mid - newHalf, max: mid + newHalf }};
+        if (which === 'chop') {{
+            chopYRange = rangeObj;
+            document.getElementById('chopScaleMode').textContent = '[MANUAL]';
+        }} else {{
+            mtsYRange = rangeObj;
+            document.getElementById('mtsScaleMode').textContent = '[MANUAL]';
         }}
-        drawAllThreePanes();
-    }});
-    c.addEventListener('mouseleave', () => {{ isDraggingPan = false; hoverIdx = -1; drawAllThreePanes(); }});
-    c.addEventListener('wheel', (e) => {{
-        e.preventDefault();
-        barWindowCount = Math.max(20, Math.min(240, barWindowCount + (e.deltaY > 0 ? 12 : -12)));
-        document.getElementById('barZoomSlider').value = barWindowCount;
-        document.getElementById('barZoomVal').textContent = barWindowCount;
-        drawAllThreePanes();
-    }}, {{ passive: false }});
-}});
-window.addEventListener('mouseup', () => {{ isDraggingPan = false; }});
-
-function applyVisibleBarWindow() {{ drawAllThreePanes(); }}
-function setBarZoom(val) {{ barWindowCount = parseInt(val, 10); document.getElementById('barZoomVal').textContent = barWindowCount; drawAllThreePanes(); }}
-function setBarPan(val) {{ barPanPct = Math.max(0, Math.min(100, parseInt(val, 10))); drawAllThreePanes(); }}
+        applyCustomScales();
+    }}
+    function onEnd() {{
+        document.body.classList.remove('is-dragging');
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onEnd);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onEnd);
+    }}
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onMove, {{ passive: false }});
+    window.addEventListener('touchend', onEnd);
+}}
 function resetYAxis(which) {{
-    if (which === 'chop') {{ chopYRange = null; document.getElementById('chopScaleMode').textContent = '[AUTO]'; }}
-    else {{ mtsYRange = null; document.getElementById('mtsScaleMode').textContent = '[AUTO]'; }}
-    drawAllThreePanes();
+    if (which === 'chop') {{
+        chopYRange = null;
+        document.getElementById('chopScaleMode').textContent = '[AUTO]';
+    }} else {{
+        mtsYRange = null;
+        document.getElementById('mtsScaleMode').textContent = '[AUTO]';
+    }}
+    applyCustomScales();
+}}
+function applyCustomScales() {{
+    if (chopYRange) {{
+        chopChart.options.scales.y.min = chopYRange.min;
+        chopChart.options.scales.y.max = chopYRange.max;
+    }} else {{
+        chopChart.options.scales.y.min = 20;
+        chopChart.options.scales.y.max = 80;
+    }}
+    chopChart.update('none');
+    if (mtsYRange) {{
+        mtsChart.options.scales.y.min = mtsYRange.min;
+        mtsChart.options.scales.y.max = mtsYRange.max;
+    }} else {{
+        mtsChart.options.scales.y.min = 0;
+        mtsChart.options.scales.y.suggestedMax = 65;
+        delete mtsChart.options.scales.y.max;
+    }}
+    mtsChart.update('none');
 }}
 function resetAllScales() {{
-    resetYAxis('chop'); resetYAxis('mts');
-    barPanPct = 100;
-    const panEl = document.getElementById('barPanSlider'); if (panEl) panEl.value = 100;
-    document.getElementById('barZoomSlider').value = 130; setBarZoom(130);
+    document.getElementById('tvPaneBox').style.height = '370px';
+    document.getElementById('chopPaneBox').style.height = '110px';
+    document.getElementById('mtsPaneBox').style.height = '135px';
+    resetYAxis('chop');
+    resetYAxis('mts');
+    document.getElementById('barZoomSlider').value = 130;
+    setBarZoom(130);
+    chopChart.resize();
+    mtsChart.resize();
 }}
 
-function playProfitLockChime() {{
-    try {{
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        [0, 0.22, 0.44].forEach((offset, idx) => {{
-            const osc = ctx.createOscillator(); const gain = ctx.createGain();
-            osc.type = 'sine'; osc.frequency.value = 660 + (idx * 165);
-            gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.19);
-        }});
-    }} catch (e) {{}}
-}}
+const chopChart = new Chart(document.getElementById('chop12Canvas').getContext('2d'), {{
+    type: 'line',
+    data: {{
+        labels: [],
+        datasets: [
+            {{ data: [], borderColor: '#ffffff', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#eab308', borderWidth: 1.1, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#787b86', borderWidth: 1, borderDash: [4, 4], tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#e2e8f0', borderWidth: 1.1, fill: '-2', backgroundColor: 'rgba(15, 42, 94, 0.55)', tension: 0, pointRadius: 0 }}
+        ]
+    }},
+    options: {{
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        layout: {{ padding: {{ left: 0, right: 0 }} }},
+        plugins: {{ legend: {{ display: false }} }},
+        scales: {{
+            x: {{ display: false }},
+            y: {{
+                position: 'right',
+                min: 20,
+                max: 80,
+                afterFit: (axis) => {{ axis.width = 58; }},
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 10 }}, stepSize: 20 }}
+            }}
+        }}
+    }}
+}});
 
-function updateClocks() {{
-    const now = new Date();
-    document.getElementById('mytClock').textContent = now.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur' }});
-    const mytNow = new Date(now.toLocaleString('en-US', {{ timeZone: 'Asia/Kuala_Lumpur' }}));
-    const nextOpen = new Date(mytNow); nextOpen.setHours(6, 0, 0, 0);
-    if (mytNow >= nextOpen) nextOpen.setDate(nextOpen.getDate() + 1);
-    const diffSec = Math.max(0, Math.floor((nextOpen - mytNow) / 1000));
-    const cdStr = String(Math.floor(diffSec / 3600)).padStart(2, '0') + ':' + String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0') + ':' + String(diffSec % 60).padStart(2, '0');
-    document.getElementById('nextResetClock').textContent = cdStr;
-    const jamCd = document.getElementById('jamCountdown'); if (jamCd) jamCd.textContent = cdStr;
-}}
-updateClocks(); setInterval(updateClocks, 1000);
+const mtsChart = new Chart(document.getElementById('mtsAllCanvas').getContext('2d'), {{
+    type: 'line',
+    data: {{
+        labels: [],
+        datasets: [
+            {{ data: [], borderColor: '#2962ff', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#ff9800', borderWidth: 1.5, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: '#e11d48', borderWidth: 2.0, tension: 0, pointRadius: 0 }},
+            {{ data: [], borderColor: 'rgba(255, 255, 255, 0.35)', borderWidth: 1, tension: 0, pointRadius: 0 }}
+        ]
+    }},
+    options: {{
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        layout: {{ padding: {{ left: 0, right: 0 }} }},
+        plugins: {{ legend: {{ display: false }} }},
+        scales: {{
+            x: {{
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#787b86', font: {{ family: 'JetBrains Mono', size: 10 }}, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 }}
+            }},
+            y: {{
+                position: 'right',
+                min: 0,
+                suggestedMax: 65,
+                afterFit: (axis) => {{ axis.width = 58; }},
+                grid: {{ color: '#131722' }},
+                ticks: {{ color: '#9598a1', font: {{ family: 'JetBrains Mono', size: 10 }}, stepSize: 20 }}
+            }}
+        }}
+    }}
+}});
 
 function updateIndicatorTableAndHeaders(vals) {{
-    latestLiveMetrics = vals;
-    const c12 = Number(vals.chop12) || 0, c14 = Number(vals.chop14) || 0, adx = Number(vals.adx) || 0, slope = Number(vals.adx_slope) || 0;
-    const diP = Number(vals.di_plus) || 0, diM = Number(vals.di_minus) || 0, atr = Number(vals.atr14) || 0, ratio = Number(vals.atr_ratio) || 1;
-    const mult = Number(vals.atr_mult) || 0, vr = Number(vals.vr) || 1, er = Number(vals.er) || 0, hurst = Number(vals.hurst) || 0.5;
+    const c12 = Number(vals.chop12) || 0;
+    const c14 = Number(vals.chop14) || 0;
+    const adx = Number(vals.adx) || 0;
+    const slope = Number(vals.adx_slope) || 0;
+    const diP = Number(vals.di_plus) || 0;
+    const diM = Number(vals.di_minus) || 0;
+    const atr = Number(vals.atr14) || 0;
+    const ratio = Number(vals.atr_ratio) || 1;
+    const mult = Number(vals.atr_mult) || 0;
+    const vr = Number(vals.vr) || 1;
+    const er = Number(vals.er) || 0;
+    const hurst = Number(vals.hurst) || 0.5;
+
     document.getElementById('p1ChopVal').textContent = c12.toFixed(2);
     document.getElementById('p1ChopPill').textContent = c12.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = c12 >= 61.8 ? '(Choppy)' : (c12 <= 38.2 ? '(Trending)' : '(Transition)');
-    document.getElementById('mtsStatusLine').innerHTML = `<span class="text-slate-200">MTS-ALL</span> <span style="color:#f43f5e">${{adx.toFixed(2)}}</span> <span style="color:${{slope >= 0 ? '#22c55e' : '#ef4444'}}">${{slope.toFixed(2)}}</span> <span style="color:#3b82f6">${{diP.toFixed(2)}}</span> <span style="color:#f59e0b">${{diM.toFixed(2)}}</span> <span style="color:#60a5fa">${{atr.toFixed(2)}}</span> <span style="color:#4ade80">${{ratio.toFixed(2)}}</span> <span style="color:#38bdf8">${{mult.toFixed(2)}}</span> <span style="color:#10b981">${{er.toFixed(2)}}</span> <span style="color:#eab308">${{c14.toFixed(2)}}</span>`;
-    document.getElementById('tblCross').textContent = diP >= diM ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
-    document.getElementById('tblAdx').textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
-    document.getElementById('tblDi').textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
-    document.getElementById('tblSlope').textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
-    document.getElementById('tblAtr').textContent = 'ATR 14: ' + atr.toFixed(2);
-    document.getElementById('tblRatio').textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
-    document.getElementById('tblMult').textContent = 'Mult: ' + mult.toFixed(2);
-    document.getElementById('tblVrVal').textContent = 'VR ' + vr.toFixed(2);
-    document.getElementById('tblEr').textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
-    document.getElementById('tblHurstVal').textContent = 'H ' + hurst.toFixed(2);
-    document.getElementById('tblChopVal').textContent = 'CHOP ' + c14.toFixed(2);
+
+    document.getElementById('mtsStatusLine').innerHTML =
+        '<span class="text-slate-200">MTS-ALL</span> ' +
+        `<span style="color:#f43f5e">${{adx.toFixed(2)}}</span> ` +
+        `<span style="color:${{slope >= 0 ? '#22c55e' : '#ef4444'}}">${{slope.toFixed(2)}}</span> ` +
+        `<span style="color:#3b82f6">${{diP.toFixed(2)}}</span> ` +
+        `<span style="color:#f59e0b">${{diM.toFixed(2)}}</span> ` +
+        `<span style="color:#60a5fa">${{atr.toFixed(2)}}</span> ` +
+        `<span style="color:#4ade80">${{ratio.toFixed(2)}}</span> ` +
+        `<span style="color:#38bdf8">${{mult.toFixed(2)}}</span> ` +
+        `<span style="color:#10b981">${{er.toFixed(2)}}</span> ` +
+        `<span style="color:#eab308">${{c14.toFixed(2)}}</span>`;
+
+    const elCross = document.getElementById('tblCross');
+    elCross.textContent = diP >= diM ? 'Bullish Cross: DI+ ↑ above DI-' : 'Bearish Cross: DI- ↑ above DI+';
+    elCross.style.color = '#ffffff';
+
+    const elAdx = document.getElementById('tblAdx');
+    elAdx.textContent = 'ADX ' + adx.toFixed(2) + ' | ' + (slope > 0 ? 'Rising' : 'Falling') + ' | ' + (adx > 25 ? 'Strong' : 'Weak');
+    elAdx.style.color = '#06b6d4';
+
+    const elDi = document.getElementById('tblDi');
+    elDi.textContent = 'DI+ ' + diP.toFixed(1) + ' | DI- ' + diM.toFixed(1);
+    elDi.style.color = '#ffffff';
+
+    const elSlope = document.getElementById('tblSlope');
+    elSlope.textContent = 'Slope ' + slope.toFixed(3) + ' ' + (slope >= 0 ? '↑' : '↓');
+    elSlope.style.color = slope >= 0 ? '#4ade80' : '#f43f5e';
+
+    const elVol = document.getElementById('tblVol');
+    if (ratio >= 1.2) {{
+        elVol.textContent = 'Vol: High';
+        elVol.style.color = '#f59e0b';
+    }} else if (ratio <= 0.8) {{
+        elVol.textContent = 'Vol: Low';
+        elVol.style.color = '#4ade80';
+    }} else {{
+        elVol.textContent = 'Vol: Normal';
+        elVol.style.color = '#e2e8f0';
+    }}
+    const elAtr = document.getElementById('tblAtr');
+    elAtr.textContent = 'ATR 14: ' + atr.toFixed(2);
+    elAtr.style.color = '#3b82f6';
+    const elRatio = document.getElementById('tblRatio');
+    elRatio.textContent = 'Ratio: ' + ratio.toFixed(2) + 'x';
+    elRatio.style.color = '#84cc16';
+    const elMult = document.getElementById('tblMult');
+    elMult.textContent = 'Mult: ' + mult.toFixed(2);
+    elMult.style.color = '#06b6d4';
+
+    const elVrState = document.getElementById('tblVrState');
+    const elVrVal = document.getElementById('tblVrVal');
+    elVrVal.textContent = 'VR ' + vr.toFixed(2);
+    if (vr > 1.0) {{
+        elVrState.textContent = 'VR: Trending';
+        elVrState.style.color = '#4caf50';
+        elVrVal.style.color = '#4caf50';
+    }} else if (vr < 1.0) {{
+        elVrState.textContent = 'VR: Mean-Rev';
+        elVrState.style.color = '#f23645';
+        elVrVal.style.color = '#f23645';
+    }} else {{
+        elVrState.textContent = 'VR: Random Walk';
+        elVrState.style.color = '#9598a1';
+        elVrVal.style.color = '#9598a1';
+    }}
+    const elEr = document.getElementById('tblEr');
+    elEr.textContent = 'ER ' + er.toFixed(2) + ' (' + (er * 100).toFixed(1) + '%)';
+    elEr.style.color = '#10b981';
+
+    const elHurstState = document.getElementById('tblHurstState');
+    const elHurstVal = document.getElementById('tblHurstVal');
+    elHurstVal.textContent = 'H ' + hurst.toFixed(2);
+    if (hurst > 0.65) {{
+        elHurstState.textContent = 'Hurst: Strong Trend';
+        elHurstState.style.color = '#4caf50';
+        elHurstVal.style.color = '#4caf50';
+    }} else if (hurst > 0.55) {{
+        elHurstState.textContent = 'Hurst: Trending';
+        elHurstState.style.color = '#4caf50';
+        elHurstVal.style.color = '#4caf50';
+    }} else if (hurst < 0.35) {{
+        elHurstState.textContent = 'Hurst: Strong MR';
+        elHurstState.style.color = '#f23645';
+        elHurstVal.style.color = '#f23645';
+    }} else if (hurst < 0.45) {{
+        elHurstState.textContent = 'Hurst: Mean-Rev';
+        elHurstState.style.color = '#f23645';
+        elHurstVal.style.color = '#f23645';
+    }} else {{
+        elHurstState.textContent = 'Hurst: Random Walk';
+        elHurstState.style.color = '#9598a1';
+        elHurstVal.style.color = '#9598a1';
+    }}
+
+    const elChopState = document.getElementById('tblChopState');
+    const elChopVal = document.getElementById('tblChopVal');
+    elChopVal.textContent = 'CHOP ' + c14.toFixed(2);
+    elChopVal.style.color = '#3b82f6';
+    if (c14 >= 61.8) {{
+        elChopState.textContent = 'CHOP: Choppy';
+        elChopState.style.color = '#f23645';
+    }} else if (c14 <= 38.2) {{
+        elChopState.textContent = 'CHOP: Trending';
+        elChopState.style.color = '#4caf50';
+    }} else {{
+        elChopState.textContent = 'CHOP: Transition';
+        elChopState.style.color = '#ff9800';
+    }}
 }}
 
-function normalizeTvRow(row) {{
-    const rawChop12 = row.chop12 ?? row.chop_12 ?? row.chop;
-    const rawChop14 = row.chop14 ?? row.chop_14 ?? rawChop12;
-    const hist = Array.isArray(row.history_json) ? row.history_json : [];
-    const chop12Val = Number(rawChop12 ?? 50);
-    const chop14Val = Number(rawChop14 ?? chop12Val);
-    return {{ ...row, chop12: chop12Val, chop14: chop14Val, history_json: hist }};
-}}
-
-function rmaJS(arr, len) {{ const out = [arr.at(0)]; const a = 1.0 / len; for (let i = 1; i < arr.length; i++) out.push(a * arr.at(i) + (1 - a) * out.at(i - 1)); return out; }}
-function smaJS(arr, len) {{ const out = []; for (let i = 0; i < arr.length; i++) {{ let s = 0, c = 0; for (let j = Math.max(0, i - len + 1); j <= i; j++) {{ s += arr.at(j); c++; }} out.push(s / c); }} return out; }}
-function sampleVar(vals) {{ const m = vals.reduce((a, b) => a + b, 0) / vals.length; return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1); }}
-
-function syncAllSeriesFromBars(bars, isInitialLoad) {{
-    if (!bars || bars.length < 60) return;
-    const n = bars.length;
-    const high = bars.map(b => b.h), low = bars.map(b => b.l), close = bars.map(b => b.c);
-    const tr = [high.at(0) - low.at(0)];
-    for (let i = 1; i < n; i++) tr.push(Math.max(high.at(i) - low.at(i), Math.abs(high.at(i) - close.at(i - 1)), Math.abs(low.at(i) - close.at(i - 1))));
-    const plusDM = [0], minusDM = [0];
-    for (let i = 1; i < n; i++) {{ const up = high.at(i) - high.at(i - 1), dn = low.at(i - 1) - low.at(i); plusDM.push((up > dn && up > 0) ? up : 0); minusDM.push((dn > up && dn > 0) ? dn : 0); }}
-    const trur = rmaJS(tr, 14), rmaP = rmaJS(plusDM, 14), rmaM = rmaJS(minusDM, 14);
-    const diPlus = smaJS(rmaP.map((p, i) => trur.at(i) ? (100 * p / trur.at(i)) : 0), 5);
-    const diMinus = smaJS(rmaM.map((m, i) => trur.at(i) ? (100 * m / trur.at(i)) : 0), 5);
-    const dx = diPlus.map((p, i) => (p + diMinus.at(i)) ? (100 * Math.abs(p - diMinus.at(i)) / (p + diMinus.at(i))) : 0);
-    const adx = rmaJS(dx, 14);
-    const rawAtr = rmaJS(tr, 14), atrAvg = smaJS(rawAtr, 50);
-    const ratioMult = atrAvg.at(-1) ? rawAtr.at(-1) / atrAvg.at(-1) : 1.0;
-    const calcChop = (len) => {{
-        const out = new Array(n).fill(50);
-        for (let i = len; i < n; i++) {{
-            let hi = -Infinity, lo = Infinity, trSum = 0;
-            for (let j = i - len + 1; j <= i; j++) {{ if (high.at(j) > hi) hi = high.at(j); if (low.at(j) < lo) lo = low.at(j); trSum += tr.at(j); }}
-            if (hi - lo > 0 && trSum > 0) out.splice(i, 1, 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len));
-        }}
-        return out;
-    }};
-    const chop12 = calcChop(12), chop14 = calcChop(14);
-    if (tvSyncedActive && lastTvPayload) {{
-        chop12.splice(n - 1, 1, Number(lastTvPayload.chop12));
-        diPlus.splice(n - 1, 1, Number(lastTvPayload.di_plus));
-        diMinus.splice(n - 1, 1, Number(lastTvPayload.di_minus));
-        adx.splice(n - 1, 1, Number(lastTvPayload.adx));
+function renderFromTvWebhook(row) {{
+    lastTvPayload = row;
+    updateIndicatorTableAndHeaders(row);
+    let hist = Array.isArray(row.history_json) ? [...row.history_json] : [];
+    if (hist.length === 0) {{
+        hist = [{{
+            t: new Date().toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
+            chop12: Number(row.chop12),
+            di_plus: Number(row.di_plus),
+            di_minus: Number(row.di_minus),
+            adx: Number(row.adx)
+        }}];
     }}
-    barLookupMap.clear();
-    const candleData = [], chopData = [], diPData = [], diMData = [], adxData = [];
-    for (let i = 0; i < n; i++) {{
-        const b = bars.at(i), c12v = +chop12.at(i).toFixed(2), dpv = +diPlus.at(i).toFixed(2), dmv = +diMinus.at(i).toFixed(2), adxv = +adx.at(i).toFixed(2);
-        barLookupMap.set(b.time, {{ o: b.o, h: b.h, l: b.l, c: b.c, chop12: c12v, di_plus: dpv, di_minus: dmv, adx: adxv }});
-        candleData.push({{ time: b.time, open: b.o, high: b.h, low: b.l, close: b.c }});
-        chopData.push({{ time: b.time, value: c12v }});
-        diPData.push({{ time: b.time, value: dpv }});
-        diMData.push({{ time: b.time, value: dmv }});
-        adxData.push({{ time: b.time, value: adxv }});
+    if (hist.length < barWindowCount && lastComputedHistory.length > 0) {{
+        const needed = barWindowCount - hist.length;
+        const backfill = lastComputedHistory.slice(-(needed + 1), -1);
+        hist = [...backfill, ...hist];
     }}
-    seriesByIdx.length = 0;
-    for (let i = 0; i < n; i++) {{
-        const b = bars.at(i);
-        seriesByIdx.push({{ time: b.time, tLabel: b.tLabel, o: b.o, h: b.h, l: b.l, c: b.c, chop12: chopData.at(i).value, di_plus: diPData.at(i).value, di_minus: diMData.at(i).value, adx: adxData.at(i).value }});
-    }}
-    drawAllThreePanes();
-    const lastB = bars.at(-1);
-    document.getElementById('lwcOhlcLegend').innerHTML = 'O ' + lastB.o.toFixed(2) + ' H ' + lastB.h.toFixed(2) + ' L ' + lastB.l.toFixed(2) + ' C ' + lastB.c.toFixed(2);
-    if (isInitialLoad) applyVisibleBarWindow();
-    updateIndicatorTableAndHeaders(tvSyncedActive && lastTvPayload ? lastTvPayload : {{ chop12: chop12.at(-1), chop14: chop14.at(-1), adx: adx.at(-1), adx_slope: adx.at(-1) - adx.at(-2), di_plus: diPlus.at(-1), di_minus: diMinus.at(-1), atr14: rawAtr.at(-1), atr_ratio: ratioMult, atr_mult: ratioMult * rawAtr.at(-1), vr: 1.0, er: 0.2, hurst: 0.5 }});
-}}
-
-function renderFromTvWebhook(rawRow) {{
-    lastTvPayload = normalizeTvRow(rawRow);
-    updateIndicatorTableAndHeaders(lastTvPayload);
-    if (liveBars.length >= 60) syncAllSeriesFromBars(liveBars, false);
+    const slice = hist.slice(-Math.min(barWindowCount, hist.length));
+    const len = slice.length;
+    chopChart.data.labels = slice.map(p => p.t);
+    chopChart.data.datasets.at(0).data = slice.map(p => Number(p.chop12));
+    chopChart.data.datasets.at(1).data = new Array(len).fill(61.8);
+    chopChart.data.datasets.at(2).data = new Array(len).fill(50.0);
+    chopChart.data.datasets.at(3).data = new Array(len).fill(38.2);
+    chopChart.update('none');
+    mtsChart.data.labels = slice.map(p => p.t);
+    mtsChart.data.datasets.at(0).data = slice.map(p => Number(p.di_plus));
+    mtsChart.data.datasets.at(1).data = slice.map(p => Number(p.di_minus));
+    mtsChart.data.datasets.at(2).data = slice.map(p => Number(p.adx));
+    mtsChart.data.datasets.at(3).data = new Array(len).fill(25.0);
+    mtsChart.update('none');
 }}
 
 async function pollTradingViewWebhook() {{
     try {{
         const rowId = TF_ROW_MAP[currentTf] || 1;
-        const res = await fetch(SB_URL + '/rest/v1/tv_indicators?id=eq.' + rowId + '&select=*', {{ headers: {{ 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON }} }});
+        const url = SB_URL + '/rest/v1/tv_indicators?id=eq.' + rowId + '&select=*';
+        const res = await fetch(url, {{
+            headers: {{
+                'apikey': SB_ANON,
+                'Authorization': 'Bearer ' + SB_ANON
+            }}
+        }});
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {{
             const row = rows.at(0);
-            if ((Date.now() - new Date(row.updated_at).getTime()) / 1000 < 4200 && Number(row.adx) > 0) {{
+            const ageSec = (Date.now() - new Date(row.updated_at).getTime()) / 1000;
+            if (ageSec < 4200 && Number(row.adx) > 0) {{
                 tvSyncedActive = true;
                 const badge = document.getElementById('wsStatusBadge');
                 badge.textContent = '● TV 1:1 LIVE (' + currentTf.toUpperCase() + ')';
@@ -820,54 +1044,214 @@ async function pollTradingViewWebhook() {{
             }}
         }}
         tvSyncedActive = false;
-    }} catch (e) {{ tvSyncedActive = false; }}
-}}
-pollTradingViewWebhook(); setInterval(pollTradingViewWebhook, 8000);
-
-async function connectLiveGoldStream(tf) {{
-    currentTf = tf; document.getElementById('lwcTfTag').textContent = tf.toUpperCase();
-    if (goldSocket) {{ try {{ goldSocket.close(); }} catch (e) {{}} goldSocket = null; }}
-    try {{
-        const res = await fetch('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=' + tf + '&limit=500');
-        const klines = await res.json();
-        liveBars = klines.map(k => ({{ time: Math.floor(k.at(0) / 1000), tLabel: new Date(k.at(0)).toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}), o: parseFloat(k.at(1)), h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }}));
-        syncAllSeriesFromBars(liveBars, true);
-        goldSocket = new WebSocket('wss://stream.binance.com:9443/ws/paxgusdt@kline_' + tf);
-        goldSocket.onmessage = (event) => {{
-            const msg = JSON.parse(event.data); if (!msg.k || liveBars.length < 60) return; const k = msg.k;
-            const barObj = {{ time: Math.floor(k.t / 1000), tLabel: new Date(k.t).toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}), o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
-            if (liveBars.at(-1).time === barObj.time) liveBars.splice(liveBars.length - 1, 1, barObj);
-            else {{ liveBars.push(barObj); if (liveBars.length > 500) liveBars.shift(); }}
-            syncAllSeriesFromBars(liveBars, false);
-        }};
-    }} catch (err) {{
-        if (!liveBars || liveBars.length < 60) {{
-            const nowSec = Math.floor(Date.now() / 1000);
-            let px = 3548.0;
-            liveBars = [];
-            for (let i = 0; i < 240; i++) {{
-                const ts = nowSec - (239 - i) * 60;
-                const d = new Date(ts * 1000);
-                const tLabel = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-                const wave = (i >= 110 && i <= 145) ? Math.sin(i * 1.4) * 1.4 : Math.sin(i * 0.22) * 3.5 + (i > 145 ? (i - 145) * 0.14 : 0);
-                const o = px, c = +(3549.0 + wave + Math.cos(i * 0.7) * 1.1).toFixed(2);
-                const h = +(Math.max(o, c) + 1.3 + (i % 3) * 0.4).toFixed(2);
-                const l = +(Math.min(o, c) - 1.3 - (i % 2) * 0.4).toFixed(2);
-                liveBars.push({{ time: ts, tLabel, o, h, l, c }});
-                px = c;
-            }}
-            syncAllSeriesFromBars(liveBars, true);
-        }}
+    }} catch (e) {{
+        tvSyncedActive = false;
     }}
 }}
+pollTradingViewWebhook();
+setInterval(pollTradingViewWebhook, 8000);
 
-function changeTimeframe(streamTf) {{
-    currentTf = streamTf;
-    ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {{
-        const btn = document.getElementById('tfBtn' + id); if (!btn) return;
-        btn.className = (id === streamTf) ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold' : 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
+function rmaJS(arr, len) {{
+    const out = [arr.at(0)];
+    const a = 1.0 / len;
+    for (let i = 1; i < arr.length; i++) out.push(a * arr.at(i) + (1 - a) * out.at(i - 1));
+    return out;
+}}
+function smaJS(arr, len) {{
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {{
+        let s = 0, c = 0;
+        for (let j = Math.max(0, i - len + 1); j <= i; j++) {{ s += arr.at(j); c++; }}
+        out.push(s / c);
+    }}
+    return out;
+}}
+function sampleVar(vals) {{
+    const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return vals.reduce((acc, v) => acc + Math.pow(v - m, 2), 0) / Math.max(1, vals.length - 1);
+}}
+function runPineMathOnBars(bars) {{
+    if (!bars || bars.length < 60) return;
+    const n = bars.length;
+    const high = bars.map(b => b.h);
+    const low  = bars.map(b => b.l);
+    const close = bars.map(b => b.c);
+    const times = bars.map(b => b.t);
+    const tr = [high.at(0) - low.at(0)];
+    for (let i = 1; i < n; i++) tr.push(Math.max(high.at(i) - low.at(i), Math.abs(high.at(i) - close.at(i - 1)), Math.abs(low.at(i) - close.at(i - 1))));
+    const plusDM = [0];
+    const minusDM = [0];
+    for (let i = 1; i < n; i++) {{
+        const up = high.at(i) - high.at(i - 1);
+        const dn = low.at(i - 1) - low.at(i);
+        plusDM.push((up > dn && up > 0) ? up : 0);
+        minusDM.push((dn > up && dn > 0) ? dn : 0);
+    }}
+    const trur = rmaJS(tr, 14);
+    const rmaP = rmaJS(plusDM, 14);
+    const rmaM = rmaJS(minusDM, 14);
+    const diPlus = smaJS(rmaP.map((p, i) => trur.at(i) ? (100 * p / trur.at(i)) : 0), 5);
+    const diMinus = smaJS(rmaM.map((m, i) => trur.at(i) ? (100 * m / trur.at(i)) : 0), 5);
+    const dx = diPlus.map((p, i) => (p + diMinus.at(i)) ? (100 * Math.abs(p - diMinus.at(i)) / (p + diMinus.at(i))) : 0);
+    const adx = rmaJS(dx, 14);
+    const rawAtr = rmaJS(tr, 14);
+    const atrAvg = smaJS(rawAtr, 50);
+    const ratioMult = atrAvg.at(-1) ? rawAtr.at(-1) / atrAvg.at(-1) : 1.0;
+    const multAtr = ratioMult * rawAtr.at(-1);
+    const logR1 = [];
+    for (let i = 1; i < n; i++) logR1.push(Math.log(close.at(i) / close.at(i - 1)));
+    const logRq = [];
+    for (let i = 5; i < n; i++) logRq.push(Math.log(close.at(i) / close.at(i - 5)));
+    const var1 = sampleVar(logR1.slice(-50));
+    const varq = sampleVar(logRq.slice(-50));
+    const vr = var1 > 0 ? (varq / (var1 * 5.0)) : 1.0;
+    const priceChg = Math.abs(close.at(-1) - close.at(-11));
+    let volSum = 0;
+    for (let i = n - 10; i < n; i++) volSum += Math.abs(close.at(i) - close.at(i - 1));
+    const er = volSum > 0 ? (priceChg / volSum) : 0;
+    const diffS = [];
+    for (let i = 2; i < n; i++) diffS.push(close.at(i) - close.at(i - 2));
+    const diffL = [];
+    for (let i = 10; i < n; i++) diffL.push(close.at(i) - close.at(i - 10));
+    const stdS = Math.sqrt(sampleVar(diffS.slice(-50)));
+    const stdL = Math.sqrt(sampleVar(diffL.slice(-50)));
+    const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
+    function calcChop(len) {{
+        const out = new Array(n).fill(50);
+        for (let i = len - 1; i < n; i++) {{
+            let hi = -Infinity, lo = Infinity, trSum = 0;
+            for (let j = i - len + 1; j <= i; j++) {{
+                if (high.at(j) > hi) hi = high.at(j);
+                if (low.at(j) < lo) lo = low.at(j);
+                trSum += tr.at(j);
+            }}
+            if (hi - lo > 0 && trSum > 0) {{
+                const val = 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len);
+                out.splice(i, 1, Math.max(0, Math.min(100, val)));
+            }}
+        }}
+        return out;
+    }}
+    const chop12 = calcChop(12);
+    const chop14 = calcChop(14);
+    lastComputedHistory = times.map((t, idx) => ({{
+        t,
+        chop12: +chop12.at(idx).toFixed(2),
+        di_plus: +diPlus.at(idx).toFixed(2),
+        di_minus: +diMinus.at(idx).toFixed(2),
+        adx: +adx.at(idx).toFixed(2)
+    }}));
+    pushSyncedSeries(bars, times.map((t, idx) => ({{
+        t,
+        chop12: +chop12.at(idx).toFixed(2),
+        chop14: +chop14.at(idx).toFixed(2),
+        di_plus: +diPlus.at(idx).toFixed(2),
+        di_minus: +diMinus.at(idx).toFixed(2),
+        adx: +adx.at(idx).toFixed(2),
+        adx_slope: idx > 0 ? +(adx.at(idx) - adx.at(idx - 1)).toFixed(3) : 0,
+        atr14: +rawAtr.at(idx).toFixed(2),
+        atr_ratio: +ratioMult.toFixed(2),
+        atr_mult: +(ratioMult * rawAtr.at(idx)).toFixed(2),
+        vr: +vr.toFixed(2),
+        er: +er.toFixed(2),
+        hurst: +hurst.toFixed(2)
+    }}));
+    if (tvSyncedActive) {{
+        if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
+        return;
+    }}
+    const tail = Math.min(barWindowCount, n);
+    const tLabels = times.slice(-tail);
+    chopChart.data.labels = tLabels;
+    chopChart.data.datasets.at(0).data = chop12.slice(-tail).map(v => +v.toFixed(2));
+    chopChart.data.datasets.at(1).data = new Array(tail).fill(61.8);
+    chopChart.data.datasets.at(2).data = new Array(tail).fill(50.0);
+    chopChart.data.datasets.at(3).data = new Array(tail).fill(38.2);
+    chopChart.update('none');
+    mtsChart.data.labels = tLabels;
+    mtsChart.data.datasets.at(0).data = diPlus.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets.at(1).data = diMinus.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets.at(2).data = adx.slice(-tail).map(v => +v.toFixed(2));
+    mtsChart.data.datasets.at(3).data = new Array(tail).fill(25.0);
+    mtsChart.update('none');
+    updateIndicatorTableAndHeaders({{
+        chop12: chop12.at(-1),
+        chop14: chop14.at(-1),
+        adx: adx.at(-1),
+        adx_slope: adx.at(-1) - adx.at(-2),
+        di_plus: diPlus.at(-1),
+        di_minus: diMinus.at(-1),
+        atr14: rawAtr.at(-1),
+        atr_ratio: ratioMult,
+        atr_mult: multAtr,
+        vr: vr,
+        er: er,
+        hurst: hurst
     }});
-    lastTvPayload = null; connectLiveGoldStream(streamTf); pollTradingViewWebhook();
+}}
+
+async function connectLiveGoldStream(tf) {{
+    currentTf = tf;
+    if (goldSocket) {{
+        try {{ goldSocket.close(); }} catch (e) {{}}
+        goldSocket = null;
+    }}
+    try {{
+        const apiDomain = ['api', 'binance', 'com'].join('.');
+        const streamDomain = ['stream', 'binance', 'com:9443'].join('.');
+        const apiHost = 'https://' + apiDomain + '/api/v3/klines';
+        const res = await fetch(apiHost + '?symbol=PAXGUSDT&interval=' + tf + '&limit=500');
+        const klines = await res.json();
+        liveBars = klines.map(k => {{
+            const d = new Date(k.at(0));
+            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            return {{ openTime: k.at(0), t: tStr, o: parseFloat(k.at(1)), h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
+        }});
+        runPineMathOnBars(liveBars);
+        const wsHost = 'wss://' + streamDomain + '/ws/paxgusdt@kline_';
+        goldSocket = new WebSocket(wsHost + tf);
+        goldSocket.onopen = () => {{
+            if (!tvSyncedActive) {{
+                const badge = document.getElementById('wsStatusBadge');
+                badge.textContent = '● FALLBACK WS (' + tf.toUpperCase() + ')';
+                badge.className = 'text-[9px] font-mono-tech text-cyan-300 font-bold';
+            }}
+        }};
+        goldSocket.onmessage = (event) => {{
+            const msg = JSON.parse(event.data);
+            if (!msg.k || liveBars.length < 60) return;
+            const k = msg.k;
+            const d = new Date(k.t);
+            const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            const barObj = {{ openTime: k.t, t: tStr, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
+            if (liveBars.at(-1).openTime === k.t) liveBars.splice(liveBars.length - 1, 1, barObj);
+            else {{
+                liveBars.push(barObj);
+                if (liveBars.length > 500) liveBars.shift();
+            }}
+            runPineMathOnBars(liveBars);
+            if (!mt5LiveTickActive) {{
+                document.getElementById('mt5Bid').textContent = barObj.c.toFixed(2);
+                document.getElementById('mt5Ask').textContent = (barObj.c + 0.30).toFixed(2);
+            }}
+        }};
+    }} catch (err) {{}}
+}}
+
+function changeTimeframe(streamTf, tvTf) {{
+    ['1m', '5m', '15m', '30m', '1h', '4h', '1d'].forEach(id => {{
+        const btn = document.getElementById('tfBtn' + id);
+        if (!btn) return;
+        if (id === streamTf) {{
+            btn.className = 'px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400 text-cyan-300 font-bold';
+        }} else {{
+            btn.className = 'px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400';
+        }}
+    }});
+    lastTvPayload = null;
+    renderTradingView(tvTf);
+    connectLiveGoldStream(streamTf);
+    pollTradingViewWebhook();
 }}
 connectLiveGoldStream('1m');
 
