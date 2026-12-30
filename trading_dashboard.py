@@ -584,7 +584,7 @@ function redrawCharts() {{
         time: Math.floor(b.openTime / 1000) + 28800, o: b.o, h: b.h, l: b.l, c: b.c
     }}));
     // Overlay TradingView webhook values, matching HH:MM from newest to oldest
-    const hist = lastTvPayload && Array.isArray(lastTvPayload.history_json) ? lastTvPayload.history_json : [];
+    const hist = !tvCandles && lastTvPayload && Array.isArray(lastTvPayload.history_json) ? lastTvPayload.history_json : [];
     let i = rows.length - 1;
     for (let j = hist.length - 1; j >= 0 && i >= 0; j--) {{
         let k = i;
@@ -608,6 +608,8 @@ function redrawCharts() {{
         const range = priceChart.timeScale().getVisibleLogicalRange();
         if (range) [chopChart, mtsChart].forEach(c => c.timeScale().setVisibleLogicalRange(range));
     }}
+    const badge = document.getElementById('wsStatusBadge');
+    badge.textContent = tvCandles ? '● PEPPERSTONE ' + currentTf.toUpperCase() + ' • last ' + rows.at(-1).t : '● PAXG CANDLES (not Pepperstone)';
     showChopHeader((hoverTime && rows.find(x => x.time === hoverTime)) || rows.at(-1));
 }}
 
@@ -906,8 +908,30 @@ function runPineMathOnBars(bars) {{
     redrawCharts();
 }}
 
+let tvCandles = false;
+async function pollTvCandles() {{
+    const tf = currentTf;
+    try {{
+        const res = await fetch(SB_URL + '/rest/v1/tv_candles?tf=eq.' + TF_ROW_MAP[tf] + '&order=t.desc&limit=1000',
+            {{ headers: {{ apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON }} }});
+        const data = await res.json();
+        if (tf !== currentTf || !Array.isArray(data) || data.length < 60) return;
+        if (!tvCandles) needFit = true;
+        tvCandles = true;
+        liveBars = data.reverse().map(r => ({{
+            openTime: r.t * 1000,
+            t: new Date(r.t * 1000).toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }}),
+            o: r.o, h: r.h, l: r.l, c: r.c
+        }}));
+        runPineMathOnBars(liveBars);
+    }} catch (e) {{}}
+}}
+setInterval(pollTvCandles, 5000);
+
 async function connectLiveGoldStream(tf) {{
     currentTf = tf;
+    tvCandles = false;
+    pollTvCandles();
     if (goldSocket) {{
         try {{ goldSocket.close(); }} catch (e) {{}}
         goldSocket = null;
@@ -918,6 +942,7 @@ async function connectLiveGoldStream(tf) {{
         const apiHost = 'https://' + apiDomain + '/api/v3/klines';
         const res = await fetch(apiHost + '?symbol=PAXGUSDT&interval=' + tf + '&limit=1000');
         const klines = await res.json();
+        if (tvCandles) return;
         liveBars = klines.map(k => {{
             const d = new Date(k.at(0));
             const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
@@ -935,7 +960,7 @@ async function connectLiveGoldStream(tf) {{
         }};
         goldSocket.onmessage = (event) => {{
             const msg = JSON.parse(event.data);
-            if (!msg.k || liveBars.length < 60) return;
+            if (tvCandles || !msg.k || liveBars.length < 60) return;
             const k = msg.k;
             const d = new Date(k.t);
             const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
