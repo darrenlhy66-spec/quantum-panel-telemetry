@@ -40,6 +40,7 @@ page_code = f"""<!DOCTYPE html>
 <script src="{CJ_URL}"></script>
 <script src="{SB_JS_URL}"></script>
 <script src="{LWC_URL}"></script>
+<script>if (typeof LightweightCharts === "undefined") {{ document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>'); }}</script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
@@ -523,89 +524,97 @@ const priceEl = document.getElementById('lwcPriceContainer');
 const chopEl  = document.getElementById('lwcChopContainer');
 const mtsEl   = document.getElementById('lwcMtsContainer');
 
-const priceChart = LightweightCharts.createChart(priceEl, {{
-    ...baseChartOpts,
-    width: priceEl.clientWidth,
-    height: priceEl.clientHeight,
-    timeScale: {{ visible: false, borderColor: '#1e293b' }}
-}});
-const chopChart = LightweightCharts.createChart(chopEl, {{
-    ...baseChartOpts,
-    width: chopEl.clientWidth,
-    height: chopEl.clientHeight,
-    timeScale: {{ visible: false, borderColor: '#1e293b' }},
-    rightPriceScale: {{
-        borderColor: '#1e293b',
-        minimumWidth: 68,
-        autoScale: false,
-        scaleMargins: {{ top: 0.08, bottom: 0.08 }}
-    }}
-}});
-const mtsChart = LightweightCharts.createChart(mtsEl, {{
-    ...baseChartOpts,
-    width: mtsEl.clientWidth,
-    height: mtsEl.clientHeight,
-    timeScale: {{
-        visible: true,
-        borderColor: '#1e293b',
-        timeVisible: true,
-        secondsVisible: false,
-        tickMarkFormatter: (ts) => {{
-            const d = new Date(ts * 1000);
-            return d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-        }}
-    }},
-    localization: {{
-        timeFormatter: (ts) => {{
-            const d = new Date(ts * 1000);
-            return d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }});
-        }}
-    }}
-}});
-
-const candleSeries = priceChart.addCandlestickSeries({{
-    upColor: '#089981',
-    downColor: '#f23645',
-    borderVisible: false,
-    wickUpColor: '#089981',
-    wickDownColor: '#f23645'
-}});
-const chopLineSeries = chopChart.addLineSeries({{
-    color: '#ffffff',
-    lineWidth: 1.5,
-    priceLineVisible: true,
-    lastValueVisible: true
-}});
-chopLineSeries.createPriceLine({{ price: 61.8, color: '#eab308', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
-chopLineSeries.createPriceLine({{ price: 50.0, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: false }});
-chopLineSeries.createPriceLine({{ price: 38.2, color: '#2962ff', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
-chopChart.priceScale('right').setVisibleRange({{ from: 20, to: 80 }});
-
-const diPlusSeries = mtsChart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true }});
-const diMinusSeries = mtsChart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true }});
-const adxSeries = mtsChart.addLineSeries({{ color: '#e11d48', lineWidth: 2.0, priceLineVisible: false, lastValueVisible: true }});
-adxSeries.createPriceLine({{ price: 25.0, color: 'rgba(255, 255, 255, 0.35)', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
-
+let priceChart = null, chopChart = null, mtsChart = null;
+let candleSeries = null, chopLineSeries = null, diPlusSeries = null, diMinusSeries = null, adxSeries = null;
 let isSyncingTime = false;
-function syncTimeScales(sourceChart, targetA, targetB) {{
-    sourceChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {{
-        if (isSyncingTime || !range) return;
-        isSyncingTime = true;
-        targetA.timeScale().setVisibleLogicalRange(range);
-        targetB.timeScale().setVisibleLogicalRange(range);
-        isSyncingTime = false;
-    }});
-}}
-syncTimeScales(priceChart, chopChart, mtsChart);
-syncTimeScales(chopChart, priceChart, mtsChart);
-syncTimeScales(mtsChart, priceChart, chopChart);
 
-const chartResizeObserver = new ResizeObserver(() => {{
-    priceChart.applyOptions({{ width: priceEl.clientWidth, height: priceEl.clientHeight }});
-    chopChart.applyOptions({{ width: chopEl.clientWidth, height: chopEl.clientHeight }});
-    mtsChart.applyOptions({{ width: mtsEl.clientWidth, height: mtsEl.clientHeight }});
-}});
-chartResizeObserver.observe(priceEl);
+if (typeof LightweightCharts !== 'undefined' && priceEl && chopEl && mtsEl) {{
+    const getW = (el) => Math.max(200, el.clientWidth || el.getBoundingClientRect().width || 800);
+    priceChart = LightweightCharts.createChart(priceEl, {{
+        ...baseChartOpts,
+        width: getW(priceEl),
+        height: priceEl.clientHeight || 340,
+        timeScale: {{ visible: false, borderColor: '#1e293b' }}
+    }});
+    chopChart = LightweightCharts.createChart(chopEl, {{
+        ...baseChartOpts,
+        width: getW(chopEl),
+        height: chopEl.clientHeight || 118,
+        timeScale: {{ visible: false, borderColor: '#1e293b' }},
+        rightPriceScale: {{
+            borderColor: '#1e293b',
+            minimumWidth: 68,
+            autoScale: false,
+            scaleMargins: {{ top: 0.08, bottom: 0.08 }}
+        }}
+    }});
+    mtsChart = LightweightCharts.createChart(mtsEl, {{
+        ...baseChartOpts,
+        width: getW(mtsEl),
+        height: mtsEl.clientHeight || 155,
+        timeScale: {{
+            visible: true,
+            borderColor: '#1e293b',
+            timeVisible: true,
+            secondsVisible: false,
+            tickMarkFormatter: (ts) => {{
+                const d = new Date(ts * 1000);
+                return d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
+            }}
+        }},
+        localization: {{
+            timeFormatter: (ts) => {{
+                const d = new Date(ts * 1000);
+                return d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }});
+            }}
+        }}
+    }});
+
+    candleSeries = priceChart.addCandlestickSeries({{
+        upColor: '#089981',
+        downColor: '#f23645',
+        borderVisible: false,
+        wickUpColor: '#089981',
+        wickDownColor: '#f23645'
+    }});
+    chopLineSeries = chopChart.addLineSeries({{
+        color: '#ffffff',
+        lineWidth: 1.5,
+        priceLineVisible: true,
+        lastValueVisible: true
+    }});
+    chopLineSeries.createPriceLine({{ price: 61.8, color: '#eab308', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
+    chopLineSeries.createPriceLine({{ price: 50.0, color: '#787b86', lineWidth: 1, lineStyle: 2, axisLabelVisible: false }});
+    chopLineSeries.createPriceLine({{ price: 38.2, color: '#2962ff', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
+    chopChart.priceScale('right').setVisibleRange({{ from: 20, to: 80 }});
+
+    diPlusSeries = mtsChart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true }});
+    diMinusSeries = mtsChart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true }});
+    adxSeries = mtsChart.addLineSeries({{ color: '#e11d48', lineWidth: 2.0, priceLineVisible: false, lastValueVisible: true }});
+    adxSeries.createPriceLine({{ price: 25.0, color: 'rgba(255, 255, 255, 0.35)', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
+
+    function syncTimeScales(sourceChart, targetA, targetB) {{
+        sourceChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {{
+            if (isSyncingTime || !range) return;
+            isSyncingTime = true;
+            targetA.timeScale().setVisibleLogicalRange(range);
+            targetB.timeScale().setVisibleLogicalRange(range);
+            isSyncingTime = false;
+        }});
+    }}
+    syncTimeScales(priceChart, chopChart, mtsChart);
+    syncTimeScales(chopChart, priceChart, mtsChart);
+    syncTimeScales(mtsChart, priceChart, chopChart);
+
+    const chartResizeObserver = new ResizeObserver(() => {{
+        priceChart.applyOptions({{ width: getW(priceEl), height: priceEl.clientHeight || 340 }});
+        chopChart.applyOptions({{ width: getW(chopEl), height: chopEl.clientHeight || 118 }});
+        mtsChart.applyOptions({{ width: getW(mtsEl), height: mtsEl.clientHeight || 155 }});
+    }});
+    chartResizeObserver.observe(priceEl);
+}} else if (priceEl) {{
+    priceEl.innerHTML = '<div class="flex items-center justify-center h-full font-mono-tech text-xs text-rose-300 p-4 text-center">LightweightCharts CDN blocked or unavailable in this browser/iframe. Check script/network access.</div>';
+}}
 
 function syncCrosshairAcrossPanes(sourceChart, param) {{
     if (!param || !param.time) {{
@@ -630,13 +639,15 @@ function syncCrosshairAcrossPanes(sourceChart, param) {{
     document.getElementById('p1ChopPill').textContent = item.chop12.toFixed(2);
     document.getElementById('p1ChopStateTag').textContent = item.chop12 >= 61.8 ? '(Choppy)' : (item.chop12 <= 38.2 ? '(Trending)' : '(Transition)');
 }}
-priceChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(priceChart, p));
-chopChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(chopChart, p));
-mtsChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(mtsChart, p));
+if (priceChart && chopChart && mtsChart) {{
+    priceChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(priceChart, p));
+    chopChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(chopChart, p));
+    mtsChart.subscribeCrosshairMove((p) => syncCrosshairAcrossPanes(mtsChart, p));
+}}
 
 function applyVisibleBarWindow() {{
     const n = liveBars.length;
-    if (n === 0) return;
+    if (n === 0 || !priceChart || !chopChart || !mtsChart) return;
     const fromIdx = Math.max(0, n - barWindowCount);
     const range = {{ from: fromIdx, to: n + 3 }};
     isSyncingTime = true;
@@ -666,9 +677,11 @@ function resetAllScales() {{
     resetYAxis('mts');
     document.getElementById('barZoomSlider').value = 130;
     setBarZoom(130);
-    priceChart.timeScale().fitContent();
-    chopChart.timeScale().fitContent();
-    mtsChart.timeScale().fitContent();
+    if (priceChart && chopChart && mtsChart) {{
+        priceChart.timeScale().fitContent();
+        chopChart.timeScale().fitContent();
+        mtsChart.timeScale().fitContent();
+    }}
 }}
 
 function playProfitLockChime() {{
@@ -979,11 +992,13 @@ function syncAllSeriesFromBars(bars, isInitialLoad) {{
         diMData.push({{ time: b.time, value: dmv }});
         adxData.push({{ time: b.time, value: adxv }});
     }}
-    candleSeries.setData(candleData);
-    chopLineSeries.setData(chopData);
-    diPlusSeries.setData(diPData);
-    diMinusSeries.setData(diMData);
-    adxSeries.setData(adxData);
+    if (candleSeries && chopLineSeries && diPlusSeries && diMinusSeries && adxSeries) {{
+        candleSeries.setData(candleData);
+        chopLineSeries.setData(chopData);
+        diPlusSeries.setData(diPData);
+        diMinusSeries.setData(diMData);
+        adxSeries.setData(adxData);
+    }}
 
     const lastB = bars.at(-1);
     document.getElementById('lwcOhlcLegend').innerHTML =
@@ -1136,7 +1151,8 @@ function changeTimeframe(streamTf, tvTf) {{
 }}
 connectLiveGoldStream('1m');
 
-const mt5Ctx = document.getElementById('mt5ExecChart').getContext('2d');
+const mt5Canvas = document.getElementById('mt5ExecChart');
+const mt5Ctx = mt5Canvas ? mt5Canvas.getContext('2d') : null;
 const mt5ExecChart = new Chart(mt5Ctx, {{
     type: 'line',
     data: {{
@@ -1326,9 +1342,11 @@ function recalculateAll() {{
     }}).join('');
 
     const chrono = [...state.ledger].reverse();
-    mt5ExecChart.data.labels = ['Base', ...chrono.map(r => '#' + r.id)];
-    mt5ExecChart.data.datasets.at(0).data = [state.baseline, ...chrono.map(r => Number(r.bal))];
-    mt5ExecChart.update('none');
+    if (mt5ExecChart) {{
+        mt5ExecChart.data.labels = ['Base', ...chrono.map(r => '#' + r.id)];
+        mt5ExecChart.data.datasets.at(0).data = [state.baseline, ...chrono.map(r => Number(r.bal))];
+        mt5ExecChart.update('none');
+    }}
 
     const p4Lock = document.getElementById('p4MatrixLockOverlay');
     const p4Grid = document.getElementById('p4MatrixGrid');
