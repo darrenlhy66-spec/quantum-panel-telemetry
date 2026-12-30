@@ -200,7 +200,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:10px; background:#1e293b; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:11px; line-height:14px; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
@@ -540,13 +540,13 @@ const mtsChart = mkChart('mtsPaneBox', true);
 const quiet = {{ priceLineVisible: false, lastValueVisible: false }};
 const line = (chart, color, extra) => chart.addLineSeries(Object.assign({{ color, lineWidth: 1 }}, quiet, extra));
 
-const candles = priceChart.addCandlestickSeries({{ upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false }});
+const candles = priceChart.addCandlestickSeries({{ upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false, lastValueVisible: false }});
 const chopLine = line(chopChart, '#ffffff', {{ lastValueVisible: true, autoscaleInfoProvider: () => ({{ priceRange: {{ minValue: 20, maxValue: 80 }} }}) }});
-[[61.8, '#eab308'], [50, '#787b86'], [38.2, '#e2e8f0']].forEach(([price, color]) => chopLine.createPriceLine({{ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }}));
+[[61.8, '#eab308'], [50, '#787b86'], [38.2, '#e2e8f0']].forEach(([price, color]) => chopLine.createPriceLine({{ price, color, lineWidth: 1, lineStyle: 0, axisLabelVisible: false }}));
 const diPLine = line(mtsChart, '#2962ff');
 const diMLine = line(mtsChart, '#ff9800');
 const adxLine = line(mtsChart, '#e11d48', {{ lineWidth: 2 }});
-adxLine.createPriceLine({{ price: 25, color: '#666', lineWidth: 1, axisLabelVisible: false }});
+adxLine.createPriceLine({{ price: 25, color: '#787b86', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
 
 // One scroll/zoom position and one crosshair shared by all three panes
 const panes = [[priceChart, candles, 'c'], [chopChart, chopLine, 'chop12'], [mtsChart, adxLine, 'adx']];
@@ -965,13 +965,18 @@ setInterval(() => {{
     const last = liveBars.at(-1);
     const span = TF_ROW_MAP[currentTf] * 60000;
     const y = last ? candles.priceToCoordinate(last.c) : null;
-    // hide when the feed is stale or the market is closed
-    if (y === null || Date.now() - last.openTime > span * 3) {{ el.style.display = 'none'; return; }}
-    const sec = Math.ceil((span - ((Date.now() - last.openTime) % span)) / 1000);
-    const h = Math.floor(sec / 3600);
-    el.textContent = (h ? h + ':' : '') + String(Math.floor(sec % 3600 / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    if (y === null) {{ el.style.display = 'none'; return; }}
+    let text = last.c.toFixed(2);
+    // no countdown when the feed is stale or the market is closed
+    if (Date.now() - last.openTime <= span * 3) {{
+        const sec = Math.ceil((span - ((Date.now() - last.openTime) % span)) / 1000);
+        const h = Math.floor(sec / 3600);
+        text += '\\n' + (h ? h + ':' : '') + String(Math.floor(sec % 3600 / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    }}
+    el.textContent = text;
+    el.style.background = last.c >= last.o ? '#26a69a' : '#ef5350';
     el.style.width = priceChart.priceScale('right').width() + 'px';
-    el.style.top = (y + 10) + 'px';
+    el.style.top = (y - 9) + 'px';
     el.style.display = 'block';
 }}, 250);
 
