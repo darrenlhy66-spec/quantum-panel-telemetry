@@ -607,7 +607,6 @@ const diPlusSeries = mtsChart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5,
 const diMinusSeries = mtsChart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true }});
 const adxSeries = mtsChart.addLineSeries({{ color: '#f23645', lineWidth: 2, priceLineVisible: false, lastValueVisible: true }});
 adxSeries.createPriceLine({{ price: 25.0, color: 'rgba(255, 255, 255, 0.35)', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
-// LOCK ALL 3 TIME SCALES TOGETHER (ZOOM & PAN SYNC)
 let isSyncingTime = false;
 function syncTimeScales(sourceChart, targetA, targetB) {{
 sourceChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {{
@@ -621,7 +620,6 @@ isSyncingTime = false;
 syncTimeScales(priceChart, chopChart, mtsChart);
 syncTimeScales(chopChart, priceChart, mtsChart);
 syncTimeScales(mtsChart, priceChart, chopChart);
-// RESPONSIVE RESIZE OBSERVER
 const chartResizeObserver = new ResizeObserver(() => {{
 priceChart.applyOptions({{ width: priceEl.clientWidth, height: priceEl.clientHeight }});
 chopChart.applyOptions({{ width: chopEl.clientWidth, height: chopEl.clientHeight }});
@@ -633,7 +631,6 @@ priceChart.timeScale().fitContent();
 chopChart.timeScale().fitContent();
 mtsChart.timeScale().fitContent();
 }}
-// SYNCHRONIZED CROSSHAIR ACROSS ALL 3 PANES + LIVE HISTORICAL VALUE SCRUBBING
 let latestLiveMetrics = null;
 const barLookupMap = new Map();
 function syncCrosshairAcrossPanes(sourceChart, param) {{
