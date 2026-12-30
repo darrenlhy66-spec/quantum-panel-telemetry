@@ -119,7 +119,7 @@ page_code = f"""<!DOCTYPE html>
 </head>
 <body class="flex flex-col min-h-screen w-full p-3 gap-3">
 
-    <!-- TOP COMMAND BAR (ACCOUNT A // ELEV8 MARKETS LTD) -->
+    <!-- TOP COMMAND BAR -->
     <header class="glass-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.25)] shrink-0">
@@ -176,7 +176,8 @@ page_code = f"""<!DOCTYPE html>
                     <button id="tfBtn1h" onclick="changeTimeframe('1h')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400 cursor-pointer">1h</button>
                     <button id="tfBtn4h" onclick="changeTimeframe('4h')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400 cursor-pointer">4h</button>
                     <button id="tfBtn1d" onclick="changeTimeframe('1d')" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:border-cyan-400 cursor-pointer">1D</button>
-                    <button onclick="fitAllCharts()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 cursor-pointer ml-1">FIT 1:1</button>
+                    <span class="text-slate-700 mx-1">|</span>
+                    <button onclick="fitAllCharts()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 cursor-pointer">FIT 1:1</button>
                 </div>
             </div>
 
