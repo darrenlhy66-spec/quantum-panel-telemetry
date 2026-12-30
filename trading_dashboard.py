@@ -29,7 +29,6 @@ TW_URL = "https://cdn.tailwindcss.com"
 CJ_URL = "https://cdn.jsdelivr.net/npm/chart.js"
 SB_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 TV_URL = "https://s3.tradingview.com/tv.js"
-LWC_URL = "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
 GF_URL = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap"
 
 page_code = f"""<!DOCTYPE html>
@@ -41,7 +40,6 @@ page_code = f"""<!DOCTYPE html>
 <script src="{CJ_URL}"></script>
 <script src="{SB_JS_URL}"></script>
 <script src="{TV_URL}"></script>
-<script src="{LWC_URL}"></script>
 <link href="{GF_URL}" rel="stylesheet">
 <style>
     :root {{
@@ -181,8 +179,7 @@ page_code = f"""<!DOCTYPE html>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
                 <div class="flex items-center gap-2">
                     <span class="font-orbitron text-xs font-bold tracking-wider text-cyan-300">PANEL 1 // INDICATOR ANALYSIS CHART</span>
-                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-amber-400 font-bold">● SYNCED LWC + TV</span>
-                    <span id="crosshairTimeBadge" class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 text-cyan-300">CURSOR: --:--</span>
+                    <span id="wsStatusBadge" class="text-[9px] font-mono-tech text-amber-400 font-bold">● CONNECTING TV REALTIME...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1 font-mono-tech text-[9px]">
                     <span class="text-slate-500 mr-1">SYNC TF:</span>
@@ -501,157 +498,6 @@ function renderTradingView(tvInterval) {{
         "container_id": "tv_clean_chart"
     }});
 }}
-
-let lwcPriceChart = null, lwcCandleSeries = null;
-let lwcChopChart = null, lwcChopLine = null, lwcChop618 = null, lwcChop50 = null, lwcChop382 = null;
-let lwcMtsChart = null, lwcDiPlus = null, lwcDiMinus = null, lwcAdx = null, lwcAdx25 = null;
-let isSyncingRange = false;
-let historyByTime = new Map();
-
-function initSyncedCharts() {{
-    const priceEl = document.getElementById('tv_clean_chart');
-    const chopCanvas = document.getElementById('chop12Canvas');
-    const mtsCanvas = document.getElementById('mtsAllCanvas');
-    if (!priceEl || !chopCanvas || !mtsCanvas || typeof LightweightCharts === 'undefined') return;
-
-    priceEl.innerHTML = '';
-    const chopParent = chopCanvas.parentElement;
-    const mtsParent = mtsCanvas.parentElement;
-    chopCanvas.style.display = 'none';
-    mtsCanvas.style.display = 'none';
-
-    const chopDiv = document.getElementById('lwc_chop_pane') || document.createElement('div');
-    chopDiv.id = 'lwc_chop_pane';
-    chopDiv.className = 'w-full h-full';
-    if (!chopDiv.parentElement) chopParent.insertBefore(chopDiv, chopCanvas);
-
-    const mtsDiv = document.getElementById('lwc_mts_pane') || document.createElement('div');
-    mtsDiv.id = 'lwc_mts_pane';
-    mtsDiv.className = 'w-full h-full';
-    if (!mtsDiv.parentElement) mtsParent.insertBefore(mtsDiv, mtsCanvas);
-
-    const commonOpts = (heightPx, showTime) => ({{
-        width: priceEl.clientWidth || 760,
-        height: heightPx,
-        layout: {{ background: {{ color: '#0d1117' }}, textColor: '#9598a1', fontFamily: 'JetBrains Mono, monospace', fontSize: 10 }},
-        grid: {{ vertLines: {{ color: 'rgba(255,255,255,0.03)' }}, horzLines: {{ color: 'rgba(255,255,255,0.04)' }} }},
-        crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
-        rightPriceScale: {{ minimumWidth: 64, borderColor: '#1e293b' }},
-        timeScale: {{ visible: showTime, borderColor: '#1e293b', timeVisible: true, secondsVisible: false }}
-    }});
-
-    lwcPriceChart = LightweightCharts.createChart(priceEl, commonOpts(priceEl.clientHeight || 370, false));
-    lwcCandleSeries = lwcPriceChart.addCandlestickSeries({{
-        upColor: '#00bcd4', downColor: '#f97316',
-        borderUpColor: '#00bcd4', borderDownColor: '#f97316',
-        wickUpColor: '#00bcd4', wickDownColor: '#f97316'
-    }});
-
-    lwcChopChart = LightweightCharts.createChart(chopDiv, commonOpts(chopParent.clientHeight || 110, false));
-    lwcChopLine = lwcChopChart.addLineSeries({{ color: '#ffffff', lineWidth: 1.75, priceLineVisible: false }});
-    lwcChop618 = lwcChopChart.addLineSeries({{ color: '#eab308', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
-    lwcChop50  = lwcChopChart.addLineSeries({{ color: '#787b86', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false }});
-    lwcChop382 = lwcChopChart.addLineSeries({{ color: '#38bdf8', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
-
-    lwcMtsChart = LightweightCharts.createChart(mtsDiv, commonOpts(mtsParent.clientHeight || 135, true));
-    lwcDiPlus  = lwcMtsChart.addLineSeries({{ color: '#2962ff', lineWidth: 1.5, priceLineVisible: false }});
-    lwcDiMinus = lwcMtsChart.addLineSeries({{ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false }});
-    lwcAdx     = lwcMtsChart.addLineSeries({{ color: '#e11d48', lineWidth: 2.0, priceLineVisible: false }});
-    lwcAdx25   = lwcMtsChart.addLineSeries({{ color: 'rgba(255,255,255,0.35)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }});
-
-    const charts = [lwcPriceChart, lwcChopChart, lwcMtsChart];
-    charts.forEach((srcChart) => {{
-        srcChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {{
-            if (!range || isSyncingRange) return;
-            isSyncingRange = true;
-            charts.forEach((dstChart) => {{
-                if (dstChart !== srcChart) dstChart.timeScale().setVisibleLogicalRange(range);
-            }});
-            isSyncingRange = false;
-        }});
-        srcChart.subscribeCrosshairMove((param) => {{
-            if (!param || !param.time) return;
-            const ts = Number(param.time);
-            const d = new Date(ts * 1000);
-            const label = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            const badge = document.getElementById('crosshairTimeBadge');
-            if (badge) badge.textContent = 'CURSOR: ' + label;
-            const rec = historyByTime.get(ts);
-            if (rec) {{
-                updateIndicatorTableAndHeaders(rec);
-            }}
-            charts.forEach((dstChart) => {{
-                if (dstChart !== srcChart) {{
-                    const series = dstChart === lwcPriceChart ? lwcCandleSeries : (dstChart === lwcChopChart ? lwcChopLine : lwcAdx);
-                    const pt = param.seriesData ? param.seriesData.get(lwcCandleSeries) || param.seriesData.get(lwcChopLine) || param.seriesData.get(lwcAdx) : null;
-                    if (pt && typeof pt.value === 'number') dstChart.setCrosshairPosition(pt.value, param.time, series);
-                }}
-            }});
-        }});
-    }});
-
-    window.addEventListener('resize', () => {{
-        const w = priceEl.clientWidth || 760;
-        lwcPriceChart.applyOptions({{ width: w, height: priceEl.clientHeight || 370 }});
-        lwcChopChart.applyOptions({{ width: w, height: chopParent.clientHeight || 110 }});
-        lwcMtsChart.applyOptions({{ width: w, height: mtsParent.clientHeight || 135 }});
-    }});
-}}
-
-function pushSyncedSeries(bars, computedSeries) {{
-    if (!lwcPriceChart || !Array.isArray(bars) || bars.length === 0) return;
-    const candles = bars.map(b => ({{
-        time: Math.floor((b.openTime || Date.now()) / 1000),
-        open: Number(b.o ?? b.c),
-        high: Number(b.h),
-        low: Number(b.l),
-        close: Number(b.c)
-    }}));
-    lwcCandleSeries.setData(candles);
-
-    const chopData = [], band618 = [], band50 = [], band382 = [];
-    const diPlusData = [], diMinusData = [], adxData = [], adx25Data = [];
-    historyByTime.clear();
-
-    computedSeries.forEach((pt, i) => {{
-        const t = candles[i] ? candles[i].time : null;
-        if (!t) return;
-        const c12 = Number(pt.chop12);
-        const c14 = Number(pt.chop14 ?? pt.chop12);
-        const dp  = Number(pt.di_plus);
-        const dm  = Number(pt.di_minus);
-        const ax  = Number(pt.adx);
-        chopData.push({{ time: t, value: c12 }});
-        band618.push({{ time: t, value: 61.8 }});
-        band50.push({{ time: t, value: 50.0 }});
-        band382.push({{ time: t, value: 38.2 }});
-        diPlusData.push({{ time: t, value: dp }});
-        diMinusData.push({{ time: t, value: dm }});
-        adxData.push({{ time: t, value: ax }});
-        adx25Data.push({{ time: t, value: 25.0 }});
-        historyByTime.set(t, {{
-            chop12: c12, chop14: c14, di_plus: dp, di_minus: dm, adx: ax,
-            adx_slope: Number(pt.adx_slope ?? 0),
-            atr14: Number(pt.atr14 ?? 0),
-            atr_ratio: Number(pt.atr_ratio ?? 1),
-            atr_mult: Number(pt.atr_mult ?? 0),
-            vr: Number(pt.vr ?? 1),
-            er: Number(pt.er ?? 0),
-            hurst: Number(pt.hurst ?? 0.5)
-        }});
-    }});
-
-    lwcChopLine.setData(chopData);
-    lwcChop618.setData(band618);
-    lwcChop50.setData(band50);
-    lwcChop382.setData(band382);
-    lwcDiPlus.setData(diPlusData);
-    lwcDiMinus.setData(diMinusData);
-    lwcAdx.setData(adxData);
-    lwcAdx25.setData(adx25Data);
-}}
-
-initSyncedCharts();
 renderTradingView("1");
 
 function playProfitLockChime() {{
@@ -1118,17 +964,14 @@ function runPineMathOnBars(bars) {{
     const hurst = (stdS > 0 && stdL > 0) ? Math.max(0, Math.min(1, Math.log(stdL / stdS) / Math.log(5.0))) : 0.5;
     function calcChop(len) {{
         const out = new Array(n).fill(50);
-        for (let i = len - 1; i < n; i++) {{
+        for (let i = len; i < n; i++) {{
             let hi = -Infinity, lo = Infinity, trSum = 0;
             for (let j = i - len + 1; j <= i; j++) {{
                 if (high.at(j) > hi) hi = high.at(j);
                 if (low.at(j) < lo) lo = low.at(j);
                 trSum += tr.at(j);
             }}
-            if (hi - lo > 0 && trSum > 0) {{
-                const val = 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len);
-                out.splice(i, 1, Math.max(0, Math.min(100, val)));
-            }}
+            if (hi - lo > 0 && trSum > 0) out.splice(i, 1, 100 * Math.log10(trSum / (hi - lo)) / Math.log10(len));
         }}
         return out;
     }}
@@ -1140,21 +983,6 @@ function runPineMathOnBars(bars) {{
         di_plus: +diPlus.at(idx).toFixed(2),
         di_minus: +diMinus.at(idx).toFixed(2),
         adx: +adx.at(idx).toFixed(2)
-    }}));
-    pushSyncedSeries(bars, times.map((t, idx) => ({{
-        t,
-        chop12: +chop12.at(idx).toFixed(2),
-        chop14: +chop14.at(idx).toFixed(2),
-        di_plus: +diPlus.at(idx).toFixed(2),
-        di_minus: +diMinus.at(idx).toFixed(2),
-        adx: +adx.at(idx).toFixed(2),
-        adx_slope: idx > 0 ? +(adx.at(idx) - adx.at(idx - 1)).toFixed(3) : 0,
-        atr14: +rawAtr.at(idx).toFixed(2),
-        atr_ratio: +ratioMult.toFixed(2),
-        atr_mult: +(ratioMult * rawAtr.at(idx)).toFixed(2),
-        vr: +vr.toFixed(2),
-        er: +er.toFixed(2),
-        hurst: +hurst.toFixed(2)
     }}));
     if (tvSyncedActive) {{
         if (lastTvPayload) renderFromTvWebhook(lastTvPayload);
@@ -1205,7 +1033,7 @@ async function connectLiveGoldStream(tf) {{
         liveBars = klines.map(k => {{
             const d = new Date(k.at(0));
             const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            return {{ openTime: k.at(0), t: tStr, o: parseFloat(k.at(1)), h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
+            return {{ openTime: k.at(0), t: tStr, h: parseFloat(k.at(2)), l: parseFloat(k.at(3)), c: parseFloat(k.at(4)) }};
         }});
         runPineMathOnBars(liveBars);
         const wsHost = 'wss://' + streamDomain + '/ws/paxgusdt@kline_';
@@ -1223,7 +1051,7 @@ async function connectLiveGoldStream(tf) {{
             const k = msg.k;
             const d = new Date(k.t);
             const tStr = d.toLocaleTimeString('en-GB', {{ timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' }});
-            const barObj = {{ openTime: k.t, t: tStr, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
+            const barObj = {{ openTime: k.t, t: tStr, h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c) }};
             if (liveBars.at(-1).openTime === k.t) liveBars.splice(liveBars.length - 1, 1, barObj);
             else {{
                 liveBars.push(barObj);
