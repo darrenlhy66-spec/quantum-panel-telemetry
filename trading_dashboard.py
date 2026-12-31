@@ -172,7 +172,7 @@ page_code = f"""<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 + PANEL 2 -->
+    <!-- ROW 1: PANEL 1 + PANEL 3 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <!-- PANEL 1: FULL-WIDTH CANDLE & INDICATOR VERTICAL ALIGNMENT -->
         <section class="glass-panel p-3.5 md:col-span-8 flex flex-col justify-between gap-2">
@@ -200,7 +200,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:14px; line-height:14px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:27.5px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
@@ -257,44 +257,8 @@ page_code = f"""<!DOCTYPE html>
             </div>
         </section>
 
-        <!-- PANEL 2: ACCOUNT MATH -->
-        <section class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-between gap-3">
-            <div>
-                <div class="flex items-center justify-between mb-2">
-                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</h2>
-                    <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
-                </div>
-                <table class="w-full text-left font-mono-tech text-[10px] border-collapse">
-                    <thead>
-                        <tr class="text-slate-400 border-b border-slate-800">
-                            <th class="py-1">VARIABLE</th>
-                            <th class="py-1 text-right">VALUE</th>
-                            <th class="py-1 text-right">RULE</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/60">
-                        <tr><td class="py-1 text-slate-300">BASELINE</td><td id="p2Base" class="py-1 text-right text-white">$100,000.00</td><td class="py-1 text-right text-slate-500">Rule 1.1</td></tr>
-                        <tr><td class="py-1 text-slate-300">CURRENT EQUITY</td><td id="p2CurEq" class="py-1 text-right text-cyan-300">$100,000.00</td><td class="py-1 text-right text-slate-500">Elev8 Live</td></tr>
-                        <tr><td class="py-1 text-slate-300">PEAK CLOSED BAL</td><td id="p2PeakEq" class="py-1 text-right text-emerald-300">$100,000.00</td><td class="py-1 text-right text-slate-500">Realized HWM</td></tr>
-                        <tr><td class="py-1 text-slate-300">BANKED PROFIT</td><td id="p2Banked" class="py-1 text-right text-emerald-400">$0.00</td><td class="py-1 text-right text-slate-500">Realized PnL</td></tr>
-                        <tr><td class="py-1 text-slate-300">50% PROFIT FLOOR</td><td id="p2Floor" class="py-1 text-right text-amber-300">$0.00</td><td class="py-1 text-right text-slate-500">50% Peak Closed</td></tr>
-                        <tr><td class="py-1 text-slate-300">ALLOWANCE</td><td id="p2Allowance" class="py-1 text-right text-cyan-300">$0.00</td><td class="py-1 text-right text-slate-500">Buffer Left</td></tr>
-                        <tr><td class="py-1 text-slate-300">BRACKET CAP</td><td id="p2BracketCap" class="py-1 text-right text-purple-300">$500.00</td><td class="py-1 text-right text-slate-500">Rule 3.4</td></tr>
-                        <tr><td class="py-1 text-slate-300">LOW TRIGGER</td><td id="p2LowTrigger" class="py-1 text-right text-pink-300">$0.00</td><td class="py-1 text-right text-slate-500">Rule 3.2</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 font-mono-tech text-[10px] space-y-1">
-                <div class="flex justify-between"><span class="text-slate-400">BROKER / SERVER:</span><span class="text-cyan-300">Elev8-Demo2 ($0 Fee)</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">NEXT TIER UP:</span><span class="text-slate-200">$105,000 ($525 Cap)</span></div>
-            </div>
-        </section>
-    </div>
-
-    <!-- ROW 2: PANEL 3 + PANEL 4 -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <!-- PANEL 3: ELEV8 MT5 TERMINAL & BREAKER -->
-        <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <section class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-start gap-3 relative overflow-hidden">
             <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-sm font-bold text-rose-300 mb-1">TERMINAL JAMMED // HARD LOCKOUT</div>
                 <p id="jamReasonText" class="font-mono-tech text-[10px] text-rose-100 mb-2">50% Intraday Realized Profit Floor or -2.0% Daily Drawdown Breached. Execution Disabled Until Next Session Open.</p>
@@ -321,7 +285,7 @@ page_code = f"""<!DOCTYPE html>
                 <div class="p-2.5 rounded-lg bg-slate-950/90 border border-cyan-500/40 text-center">
                     <div class="text-[9px] text-cyan-300">RISK-LOCKED LOTS</div>
                     <div id="mt5AutoLots" class="text-base font-bold text-cyan-400">1.66</div>
-                    <div id="mt5OrderFeedback" class="text-[8.5px] text-slate-400 truncate">SL: 3.0 pts • TP: Open</div>
+                    <div id="mt5OrderFeedback" class="text-[8.5px] text-slate-400">SL: 3.0 pts • TP: Open</div>
                 </div>
                 <button id="btnMt5Buy" onclick="queueMt5Order('BUY')" class="p-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-center transition">
                     <div class="text-[9px] text-emerald-300">MT5 BUY (MARKET)</div>
@@ -344,7 +308,10 @@ page_code = f"""<!DOCTYPE html>
                 <span>GATEKEEPER: <span id="mt5GateStatus" class="text-emerald-400 font-bold">ARMED (OPEN)</span></span>
             </div>
         </section>
+    </div>
 
+    <!-- ROW 2: PANEL 4 + PANEL 6 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <!-- PANEL 4: RISK TELEMETRY -->
         <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-3 relative overflow-hidden">
             <div id="p4MatrixLockOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
@@ -391,44 +358,6 @@ page_code = f"""<!DOCTYPE html>
                 </div>
             </div>
         </section>
-    </div>
-
-    <!-- ROW 3: PANEL 5 + PANEL 6 -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <!-- PANEL 5: AUTOLOGGED PNL LEDGER -->
-        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-2.5">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 5 // AUTOLOGGED PNL LEDGER</h2>
-                    <p class="text-[10px] font-mono-tech text-slate-400">Auto-synced from Elev8-Demo2 closed deals • $0.00 commission</p>
-                </div>
-                <span id="p5CountBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">0 TRADES • NO CAP</span>
-            </div>
-            <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
-                <table class="w-full text-left font-mono-tech text-[9px] whitespace-nowrap">
-                    <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
-                        <tr>
-                            <th class="py-1.5 px-2">#</th>
-                            <th class="py-1.5 px-2">Date</th>
-                            <th class="py-1.5 px-2">Gross</th>
-                            <th class="py-1.5 px-2">Fees</th>
-                            <th class="py-1.5 px-2">Net PnL</th>
-                            <th class="py-1.5 px-2">Balance</th>
-                            <th class="py-1.5 px-2">Peak</th>
-                            <th class="py-1.5 px-2">Daily PnL</th>
-                            <th class="py-1.5 px-2">Risk ($)</th>
-                            <th class="py-1.5 px-2">System Action / Alert</th>
-                        </tr>
-                    </thead>
-                    <tbody id="pnlLedgerBody" class="divide-y divide-slate-800/60"></tbody>
-                </table>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-tech text-[9px] text-slate-400">
-                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 1.2 / 1.3: 3L -> 0.25%; 2W -> 0.50%</div>
-                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.1 LOCK: Realized &gt;= +1% locks 50% peak</div>
-                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.2 JAM: 50% floor or -2% DD locks</div>
-            </div>
-        </section>
 
         <!-- PANEL 6: PROFIT DEFENSE TELEMETRY -->
         <section id="panel6Card" class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
@@ -471,6 +400,77 @@ page_code = f"""<!DOCTYPE html>
             <div>
                 <div class="text-[9px] font-mono-tech text-slate-400 mb-1">1–10 PT STOP MATRIX (CLICK TO LOAD STOP DISTANCE):</div>
                 <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ROW 3: PANEL 5 + PANEL 2 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- PANEL 5: AUTOLOGGED PNL LEDGER -->
+        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 5 // AUTOLOGGED PNL LEDGER</h2>
+                    <p class="text-[10px] font-mono-tech text-slate-400">Auto-synced from Elev8-Demo2 closed deals • $0.00 commission</p>
+                </div>
+                <span id="p5CountBadge" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">0 TRADES • NO CAP</span>
+            </div>
+            <div class="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
+                <table class="w-full text-left font-mono-tech text-[9px] whitespace-nowrap">
+                    <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+                        <tr>
+                            <th class="py-1.5 px-2">#</th>
+                            <th class="py-1.5 px-2">Date</th>
+                            <th class="py-1.5 px-2">Gross</th>
+                            <th class="py-1.5 px-2">Fees</th>
+                            <th class="py-1.5 px-2">Net PnL</th>
+                            <th class="py-1.5 px-2">Balance</th>
+                            <th class="py-1.5 px-2">Peak</th>
+                            <th class="py-1.5 px-2">Daily PnL</th>
+                            <th class="py-1.5 px-2">Risk ($)</th>
+                            <th class="py-1.5 px-2">System Action / Alert</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pnlLedgerBody" class="divide-y divide-slate-800/60"></tbody>
+                </table>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono-tech text-[9px] text-slate-400">
+                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 1.2 / 1.3: 3L -> 0.25%; 2W -> 0.50%</div>
+                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.1 LOCK: Realized &gt;= +1% locks 50% peak</div>
+                <div class="rounded bg-slate-950/60 border border-slate-800 px-2 py-1">RULE 2.2 JAM: 50% floor or -2% DD locks</div>
+            </div>
+        </section>
+
+        <!-- PANEL 2: ACCOUNT MATH -->
+        <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-3">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</h2>
+                    <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
+                </div>
+                <table class="w-full text-left font-mono-tech text-[10px] border-collapse">
+                    <thead>
+                        <tr class="text-slate-400 border-b border-slate-800">
+                            <th class="py-1">VARIABLE</th>
+                            <th class="py-1 text-right">VALUE</th>
+                            <th class="py-1 text-right">RULE</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        <tr><td class="py-1 text-slate-300">BASELINE</td><td id="p2Base" class="py-1 text-right text-white">$100,000.00</td><td class="py-1 text-right text-slate-500">Rule 1.1</td></tr>
+                        <tr><td class="py-1 text-slate-300">CURRENT EQUITY</td><td id="p2CurEq" class="py-1 text-right text-cyan-300">$100,000.00</td><td class="py-1 text-right text-slate-500">Elev8 Live</td></tr>
+                        <tr><td class="py-1 text-slate-300">PEAK CLOSED BAL</td><td id="p2PeakEq" class="py-1 text-right text-emerald-300">$100,000.00</td><td class="py-1 text-right text-slate-500">Realized HWM</td></tr>
+                        <tr><td class="py-1 text-slate-300">BANKED PROFIT</td><td id="p2Banked" class="py-1 text-right text-emerald-400">$0.00</td><td class="py-1 text-right text-slate-500">Realized PnL</td></tr>
+                        <tr><td class="py-1 text-slate-300">50% PROFIT FLOOR</td><td id="p2Floor" class="py-1 text-right text-amber-300">$0.00</td><td class="py-1 text-right text-slate-500">50% Peak Closed</td></tr>
+                        <tr><td class="py-1 text-slate-300">ALLOWANCE</td><td id="p2Allowance" class="py-1 text-right text-cyan-300">$0.00</td><td class="py-1 text-right text-slate-500">Buffer Left</td></tr>
+                        <tr><td class="py-1 text-slate-300">BRACKET CAP</td><td id="p2BracketCap" class="py-1 text-right text-purple-300">$500.00</td><td class="py-1 text-right text-slate-500">Rule 3.4</td></tr>
+                        <tr><td class="py-1 text-slate-300">LOW TRIGGER</td><td id="p2LowTrigger" class="py-1 text-right text-pink-300">$0.00</td><td class="py-1 text-right text-slate-500">Rule 3.2</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 font-mono-tech text-[10px] space-y-1">
+                <div class="flex justify-between"><span class="text-slate-400">BROKER / SERVER:</span><span class="text-cyan-300">Elev8-Demo2 ($0 Fee)</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">NEXT TIER UP:</span><span class="text-slate-200">$105,000 ($525 Cap)</span></div>
             </div>
         </section>
     </div>
