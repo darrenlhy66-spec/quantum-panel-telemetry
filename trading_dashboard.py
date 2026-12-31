@@ -172,7 +172,7 @@ page_code = f"""<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- ROW 1: PANEL 1 + PANEL 3 -->
+    <!-- ROW 1: PANEL 1 + PANEL 2 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <!-- PANEL 1: FULL-WIDTH CANDLE & INDICATOR VERTICAL ALIGNMENT -->
         <section class="glass-panel p-3.5 md:col-span-8 flex flex-col justify-between gap-2">
@@ -257,7 +257,7 @@ page_code = f"""<!DOCTYPE html>
             </div>
         </section>
 
-        <!-- PANEL 3: ELEV8 MT5 TERMINAL & BREAKER -->
+        <!-- PANEL 2: ELEV8 MT5 TERMINAL & BREAKER -->
         <section class="glass-panel p-3.5 md:col-span-4 flex flex-col justify-start gap-3 relative overflow-hidden">
             <div id="mt5JamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-sm font-bold text-rose-300 mb-1">TERMINAL JAMMED // HARD LOCKOUT</div>
@@ -265,7 +265,7 @@ page_code = f"""<!DOCTYPE html>
                 <div class="font-mono-tech text-[9px] text-amber-300">AUTO-UNLOCK AT MARKET OPEN (06:00 MYT) • <span id="jamCountdown">--:--:--</span></div>
             </div>
             <div class="flex items-center justify-between">
-                <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 3 // ELEV8 MT5 TERMINAL &amp; BREAKER</h2>
+                <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ELEV8 MT5 TERMINAL &amp; BREAKER</h2>
                 <span id="mt5BridgeStatus" class="font-mono-tech text-[9px] text-amber-300 font-bold">● WAITING FOR LOCAL MT5 BRIDGE</span>
             </div>
             <div class="relative z-30 flex gap-2 my-1">
@@ -310,17 +310,17 @@ page_code = f"""<!DOCTYPE html>
         </section>
     </div>
 
-    <!-- ROW 2: PANEL 4 + PANEL 6 -->
+    <!-- ROW 2: PANEL 3 + PANEL 4 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <!-- PANEL 4: RISK TELEMETRY -->
+        <!-- PANEL 3: RISK TELEMETRY -->
         <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-3 relative overflow-hidden">
             <div id="p4MatrixLockOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-xs font-bold text-cyan-300 mb-1">STANDARD LOT SIZES LOCKED (+1% REALIZED)</div>
-                <p class="font-mono-tech text-[10px] text-slate-300">Use Panel 6 Profit Defense Bullets Only →</p>
+                <p class="font-mono-tech text-[10px] text-slate-300">Use Panel 4 Profit Defense Bullets Only →</p>
             </div>
             <div id="p4MatrixGrid" class="flex flex-col justify-between gap-3 h-full">
                 <div class="flex items-center justify-between">
-                    <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (PURE DEMO)</h2>
+                    <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 3 // RISK TELEMETRY (PURE DEMO)</h2>
                     <span id="p4Bal" class="font-mono-tech text-[10px] text-cyan-300">BAL: $100,000.00</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
@@ -359,7 +359,7 @@ page_code = f"""<!DOCTYPE html>
             </div>
         </section>
 
-        <!-- PANEL 6: PROFIT DEFENSE TELEMETRY -->
+        <!-- PANEL 4: PROFIT DEFENSE TELEMETRY -->
         <section id="panel6Card" class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
             <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-xs font-bold text-rose-300 mb-1">DEFENSE MATRIX LOCKED — SESSION HALTED</div>
@@ -367,7 +367,7 @@ page_code = f"""<!DOCTYPE html>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="font-orbitron text-xs font-bold text-emerald-300">PANEL 6 // PROFIT DEFENSE TELEMETRY</h2>
+                    <h2 class="font-orbitron text-xs font-bold text-emerald-300">PANEL 4 // PROFIT DEFENSE TELEMETRY</h2>
                     <p class="text-[10px] font-mono-tech text-slate-400">3-Bullet Formula (25% / 25% / 50%) • Pip Val: $100 • $0 Fees</p>
                 </div>
                 <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-emerald-300">
@@ -404,7 +404,7 @@ page_code = f"""<!DOCTYPE html>
         </section>
     </div>
 
-    <!-- ROW 3: PANEL 5 + PANEL 2 -->
+    <!-- ROW 3: PANEL 5 + PANEL 6 -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <!-- PANEL 5: AUTOLOGGED PNL LEDGER -->
         <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-2.5">
@@ -441,11 +441,11 @@ page_code = f"""<!DOCTYPE html>
             </div>
         </section>
 
-        <!-- PANEL 2: ACCOUNT MATH -->
+        <!-- PANEL 6: ACCOUNT MATH -->
         <section class="glass-panel p-3.5 md:col-span-5 flex flex-col justify-between gap-3">
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 2 // ACCOUNT MATH</h2>
+                    <h2 class="font-orbitron text-xs font-bold text-cyan-300">PANEL 6 // ACCOUNT MATH</h2>
                     <span id="p2PassBadge" class="font-mono-tech text-[10px] px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">PASS</span>
                 </div>
                 <table class="w-full text-left font-mono-tech text-[10px] border-collapse">
