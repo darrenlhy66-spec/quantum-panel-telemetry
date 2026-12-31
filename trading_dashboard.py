@@ -308,6 +308,11 @@ page_code = f"""<!DOCTYPE html>
                 <input id="qPin" type="password" placeholder="Passcode" class="flex-1 rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-white">
                 <button onclick="queueMt5Order('CLOSE')" class="rounded border border-amber-500 px-3 py-1 text-xs font-bold text-amber-300">CLOSE ALL</button>
             </div>
+            <div class="flex gap-2 my-1">
+                <button id="tier25" onclick="pickTier(0.25)" class="flex-1 rounded border border-cyan-700 py-1 text-xs font-bold text-cyan-200">0.25%</button>
+                <button id="tier50" onclick="pickTier(0.5)" class="flex-1 rounded border border-cyan-700 py-1 text-xs font-bold text-cyan-200">0.50%</button>
+                <button id="tier100" onclick="pickTier(1)" class="flex-1 rounded border border-cyan-700 py-1 text-xs font-bold text-cyan-200">1.00%</button>
+            </div>
             <div class="grid grid-cols-3 gap-2 items-center font-mono-tech">
                 <button id="btnMt5Sell" onclick="queueMt5Order('SELL')" class="p-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/50 text-center transition">
                     <div class="text-[9px] text-rose-300">MT5 SELL (MARKET)</div>
@@ -1089,6 +1094,11 @@ async function syncStop(val) {{
     }} catch (e) {{}}
 }}
 
+let selTier = null;
+function pickTier(t) {{
+    selTier = t;
+    recalculateAll();
+}}
 function recalculateAll() {{
     const tierStep = 5000;
     const activeTierBase = Math.floor(state.balance / tierStep) * tierStep;
@@ -1107,9 +1117,19 @@ function recalculateAll() {{
     const b1Lot = calcLots(b1Cash, state.stopPts);
     const b2Lot = calcLots(b2Cash, state.stopPts);
     const b3Lot = calcLots(b3Cash, state.stopPts);
+    // Rule-locked tiers: 1% needs normal risk mode and two wins in a row
+    const tierCap = (state.riskModePct >= 0.5 && state.winStreak >= 2) ? 1.0 : state.riskModePct;
+    if (selTier > tierCap) selTier = null;
+    const tier = selTier || state.riskModePct;
+    [0.25, 0.5, 1].forEach(t => {{
+        const btn = document.getElementById('tier' + t * 100);
+        btn.disabled = realizedProfitLocked || t > tierCap;
+        btn.style.opacity = btn.disabled ? 0.25 : 1;
+        btn.style.background = !btn.disabled && t === tier ? '#0e7490' : 'transparent';
+    }});
     const activeRiskDollar = realizedProfitLocked
         ? (state.bulletsLeft === 1 ? b3Cash : b1Cash)
-        : nextRiskDollarStandard;
+        : bracketCap50 * (tier / 0.5);
     const activeRiskPctActual = (activeRiskDollar / state.balance) * 100;
     const activeLot = calcLots(activeRiskDollar, state.stopPts);
 
