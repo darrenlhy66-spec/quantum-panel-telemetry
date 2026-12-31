@@ -1186,7 +1186,7 @@ function recalculateAll() {{
     document.getElementById('defAvailBuf').textContent = fmt(profitAllowance);
 
     document.getElementById('mt5AutoLots').textContent = activeLot.toFixed(2);
-    document.getElementById('mt5OrderFeedback').textContent = 'SL: ' + state.stopPts + '.0 pts • Risk: ' + fmt(activeRiskDollar);
+    document.getElementById('mt5OrderFeedback').textContent = 'SL: ' + state.stopPts + '.0 pts • TP: ' + (state.stopPts * 2) + '.0 pts • Risk: ' + fmt(activeRiskDollar);
 
     document.getElementById('miniStopGrid').innerHTML = distances.map(d => {{
         const active = d === state.stopPts
