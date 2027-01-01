@@ -195,12 +195,15 @@ page_code = f"""<!DOCTYPE html>
                     <span class="text-slate-500">BARS:</span>
                     <input id="barZoomSlider" type="range" min="20" max="240" value="130" oninput="setBarZoom(this.value)" class="w-16 accent-cyan-400 cursor-pointer">
                     <span id="barZoomVal" class="text-cyan-300 w-6">130</span>
+                    <button id="btnMeasure" onclick="toggleMeasure()" class="rounded border border-slate-700 px-2 py-0.5 text-cyan-300">MEASURE</button>
                     <button onclick="resetAllScales()" class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400">AUTO</button>
                 </div>
             </div>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
+                <div id="measureBox" style="display:none; position:absolute; z-index:4; pointer-events:none;"></div>
+                <div id="measureTag" style="display:none; position:absolute; z-index:6; pointer-events:none; white-space:pre; text-align:center; font-size:12px; line-height:16px; padding:4px 8px; border-radius:4px; color:#fff;"></div>
                 <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:14px; line-height:17px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
@@ -564,6 +567,55 @@ const diPLine = line(mtsChart, '#2962ff');
 const diMLine = line(mtsChart, '#ff9800');
 const adxLine = line(mtsChart, '#e11d48', {{ lineWidth: 2 }});
 adxLine.createPriceLine({{ price: 25, color: '#787b86', lineWidth: 1, lineStyle: 0, axisLabelVisible: false }});
+// Measure tool: press MEASURE (or Shift+click), click the start, then click the end
+let measureOn = false, mA = null, mB = null, mFixed = false;
+function toggleMeasure() {{
+    measureOn = !measureOn;
+    mA = mB = null;
+    document.getElementById('btnMeasure').style.background = measureOn ? '#0e7490' : 'transparent';
+}}
+function measurePoint(p) {{
+    if (!p.point || !rows.length) return null;
+    const logical = priceChart.timeScale().coordinateToLogical(p.point.x);
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round(logical)));
+    return {{ time: rows[i].time, price: candles.coordinateToPrice(p.point.y) }};
+}}
+priceChart.subscribeClick(p => {{
+    if (!measureOn && p.sourceEvent && p.sourceEvent.shiftKey) toggleMeasure();
+    const pt = measureOn && measurePoint(p);
+    if (!pt) return;
+    if (!mA) {{ mA = mB = pt; mFixed = false; }}
+    else if (!mFixed) {{ mB = pt; mFixed = true; }}
+    else toggleMeasure();  // third click clears
+}});
+priceChart.subscribeCrosshairMove(p => {{
+    const pt = measureOn && mA && !mFixed && p.sourceEvent && measurePoint(p);
+    if (pt) mB = pt;
+}});
+function drawMeasure() {{
+    requestAnimationFrame(drawMeasure);
+    const box = document.getElementById('measureBox'), tag = document.getElementById('measureTag');
+    const a = mA && rows.findIndex(r => r.time === mA.time), b = mA && rows.findIndex(r => r.time === mB.time);
+    if (!mA || a < 0 || b < 0) {{ box.style.display = tag.style.display = 'none'; return; }}
+    const ts = priceChart.timeScale();
+    const x1 = ts.logicalToCoordinate(a), x2 = ts.logicalToCoordinate(b);
+    const y1 = candles.priceToCoordinate(mA.price), y2 = candles.priceToCoordinate(mB.price);
+    if ([x1, x2, y1, y2].includes(null)) return;
+    const diff = mB.price - mA.price, mins = Math.round(Math.abs(mB.time - mA.time) / 60), sign = b < a ? '-' : '';
+    const color = diff < 0 ? '#ef5350' : '#2962ff';
+    Object.assign(box.style, {{ display: 'block', left: Math.min(x1, x2) + 'px', top: Math.min(y1, y2) + 'px',
+        width: Math.abs(x2 - x1) + 'px', height: Math.abs(y2 - y1) + 'px', background: color + '33' }});
+    const text = diff.toFixed(2) + ' (' + (diff / mA.price * 100).toFixed(2) + '%)\\n'
+        + (b - a) + ' bars, ' + sign + (mins >= 60 ? Math.floor(mins / 60) + 'h ' : '') + (mins % 60) + 'm';
+    if (tag.textContent !== text) tag.textContent = text;
+    const pane = document.getElementById('tvPaneBox');
+    const top = diff < 0 ? Math.max(y1, y2) + 6 : Math.min(y1, y2) - tag.offsetHeight - 6;
+    Object.assign(tag.style, {{ display: 'block', background: color,
+        left: Math.max(0, Math.min(pane.clientWidth - tag.offsetWidth, (x1 + x2) / 2 - tag.offsetWidth / 2)) + 'px',
+        top: Math.max(0, Math.min(pane.clientHeight - tag.offsetHeight, top)) + 'px' }});
+}}
+requestAnimationFrame(drawMeasure);
+
 
 // One scroll/zoom position and one crosshair shared by all three panes
 const panes = [[priceChart, candles, 'c'], [chopChart, chopLine, 'chop12'], [mtsChart, adxLine, 'adx']];
