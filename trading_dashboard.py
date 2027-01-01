@@ -344,6 +344,17 @@ page_code = f"""<!DOCTYPE html>
                 <div class="text-[9px] font-mono-tech text-slate-400 mb-1">1–10 PT STOP MATRIX (CLICK TO LOAD STOP DISTANCE):</div>
                 <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
             </div>
+                <div class="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
+                    <div>
+                        <div class="text-[9px] text-cyan-300 font-bold">SYSTEM ACTION</div>
+                        <div id="p4SysHeadline" class="text-white font-bold">STANDARD OPERATIONS</div>
+                        <div id="p4SysSub" class="text-slate-300 text-[9px]">Sizing at 0.50% bracket cap.</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[9px] text-slate-400">Daily Setups:</div>
+                        <div id="p4TradeCounter" class="text-cyan-300 font-bold">0 TAKEN (UNLIMITED)</div>
+                    </div>
+                </div>
         </section>
         </div>
     </div>
@@ -382,17 +393,6 @@ page_code = f"""<!DOCTYPE html>
                     <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Next Risk %:</span><span id="p4NextRiskPct" class="text-cyan-300">0.50%</span></div>
                     <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Realized Daily PnL:</span><span id="p4DailyPnl" class="text-emerald-400">$0.00</span></div>
                     <div class="rounded bg-slate-950/70 border border-slate-800 p-2 flex justify-between"><span class="text-slate-400">Win / Loss Streak:</span><span id="p4Streak" class="text-white">0W / 0L</span></div>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
-                    <div>
-                        <div class="text-[9px] text-cyan-300 font-bold">SYSTEM ACTION</div>
-                        <div id="p4SysHeadline" class="text-white font-bold">STANDARD OPERATIONS</div>
-                        <div id="p4SysSub" class="text-slate-300 text-[9px]">Sizing at 0.50% bracket cap.</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-[9px] text-slate-400">Daily Setups:</div>
-                        <div id="p4TradeCounter" class="text-cyan-300 font-bold">0 TAKEN (UNLIMITED)</div>
-                    </div>
                 </div>
             </div>
         </section>
