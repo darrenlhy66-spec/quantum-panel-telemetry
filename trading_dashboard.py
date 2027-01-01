@@ -302,7 +302,7 @@ page_code = f"""<!DOCTYPE html>
             </div>
         </section>
         <!-- PANEL 3: PROFIT DEFENSE TELEMETRY -->
-        <section id="panel6Card" class="glass-panel p-3.5 flex-1 flex flex-col justify-between gap-2.5 relative overflow-hidden">
+        <section id="panel6Card" class="glass-panel p-3.5 flex-1 flex flex-col justify-start gap-2 relative overflow-hidden">
             <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-xs font-bold text-rose-300 mb-1">DEFENSE MATRIX LOCKED — SESSION HALTED</div>
                 <p class="font-mono-tech text-[9px] text-rose-100">Back off and wait for next market open (06:00 MYT).</p>
