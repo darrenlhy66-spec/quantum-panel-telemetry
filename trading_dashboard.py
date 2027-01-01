@@ -142,6 +142,7 @@ page_code = f"""<!DOCTYPE html>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 class="font-orbitron text-sm md:text-base font-bold tracking-wider text-white cyan-glow">Quantum Panel Telemetry</h1>
+                    <span id="marketBadge" class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded border"></span>
                     <span class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">ACCOUNT A • PURE DEMO ($0 FEES)</span>
                     <span id="globalModeBadge" class="text-[9px] font-mono-tech px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold">STANDARD (0.50% RISK)</span>
                 </div>
@@ -200,7 +201,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:27.5px; line-height:32px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:12px; line-height:15px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
@@ -545,7 +546,7 @@ function mkChart(id, showTime) {{
         autoSize: true,
         layout: {{ background: {{ color: '#0d1117' }}, textColor: '#9598a1', fontSize: 10 }},
         grid: {{ vertLines: {{ color: '#161b26' }}, horzLines: {{ color: '#161b26' }} }},
-        rightPriceScale: {{ minimumWidth: 116 }},
+        rightPriceScale: {{ minimumWidth: 64 }},
         timeScale: {{ visible: showTime, timeVisible: true, secondsVisible: false }},
         crosshair: {{ mode: 0 }}
     }});
@@ -925,6 +926,24 @@ function runPineMathOnBars(bars) {{
     redrawCharts();
 }}
 
+// Gold hours in New York time: Sun 18:00 to Fri 17:00, with a daily 17:00-18:00 break
+function goldHoursOpen(now) {{
+    const ny = new Date(now.toLocaleString('en-US', {{ timeZone: 'America/New_York' }}));
+    const d = new Date(ny.getTime() + 6 * 3600000);  // the trading day starts 18:00 New York
+    const holiday = (d.getMonth() === 0 && d.getDate() === 1) || (d.getMonth() === 11 && d.getDate() === 25);
+    return ny.getHours() !== 17 && d.getDay() !== 0 && d.getDay() !== 6 && !holiday;
+}}
+setInterval(() => {{
+    const el = document.getElementById('marketBadge');
+    const last = liveBars.at(-1);
+    const fresh = last && Date.now() - last.openTime <= Math.max(180000, TF_ROW_MAP[currentTf] * 180000);
+    const [text, color] = !goldHoursOpen(new Date()) ? ['● MARKET CLOSED', '#fb7185']
+        : fresh ? ['● MARKET OPEN', '#34d399'] : ['● NO LIVE PRICES', '#fbbf24'];
+    el.textContent = text;
+    el.style.color = color;
+    el.style.borderColor = color;
+}}, 1000);
+
 let tvCandles = false;
 let candleStore = new Map(), olderLoaded = false, loading = false, lastSig = '';
 
@@ -992,7 +1011,7 @@ setInterval(() => {{
     el.textContent = text;
     el.style.background = last.c >= last.o ? '#26a69a' : '#ef5350';
     el.style.width = priceChart.priceScale('right').width() + 'px';
-    el.style.top = (y - 18) + 'px';
+    el.style.top = (y - 10) + 'px';
     el.style.display = 'block';
 }}, 250);
 
