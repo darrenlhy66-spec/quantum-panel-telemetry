@@ -201,7 +201,7 @@ page_code = f"""<!DOCTYPE html>
 
             <div id="tvPaneBox" style="height: 370px;" class="relative w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
                 <div id="tv_clean_chart" class="w-full h-full"></div>
-                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:12px; line-height:15px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
+                <div id="barCountdown" style="display:none; position:absolute; right:0; z-index:5; pointer-events:none; text-align:center; font-size:14px; line-height:17px; font-weight:600; padding:2px 0; border-radius:2px; white-space:pre; color:#fff;"></div>
             </div>
 
             <div class="relative">
@@ -546,7 +546,7 @@ function mkChart(id, showTime) {{
         autoSize: true,
         layout: {{ background: {{ color: '#0d1117' }}, textColor: '#9598a1', fontSize: 10 }},
         grid: {{ vertLines: {{ color: '#161b26' }}, horzLines: {{ color: '#161b26' }} }},
-        rightPriceScale: {{ minimumWidth: 64 }},
+        rightPriceScale: {{ minimumWidth: 68 }},
         timeScale: {{ visible: showTime, timeVisible: true, secondsVisible: false }},
         crosshair: {{ mode: 0 }}
     }});
@@ -1011,7 +1011,7 @@ setInterval(() => {{
     el.textContent = text;
     el.style.background = last.c >= last.o ? '#26a69a' : '#ef5350';
     el.style.width = priceChart.priceScale('right').width() + 'px';
-    el.style.top = (y - 10) + 'px';
+    el.style.top = (y - 11) + 'px';
     el.style.display = 'block';
 }}, 250);
 
