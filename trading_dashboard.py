@@ -344,7 +344,7 @@ page_code = f"""<!DOCTYPE html>
                 <div class="text-[9px] font-mono-tech text-slate-400 mb-1">1–10 PT STOP MATRIX (CLICK TO LOAD STOP DISTANCE):</div>
                 <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
             </div>
-                <div class="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
+                <div class="flex-1 flex flex-wrap content-center items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 font-mono-tech text-[10px]">
                     <div>
                         <div class="text-[9px] text-cyan-300 font-bold">SYSTEM ACTION</div>
                         <div id="p4SysHeadline" class="text-white font-bold">STANDARD OPERATIONS</div>
