@@ -301,15 +301,63 @@ page_code = f"""<!DOCTYPE html>
                 <div id="openPositionsList" class="text-slate-500">No open positions on Elev8-Demo2</div>
             </div>
         </section>
-        <!-- PANEL 3: RISK TELEMETRY -->
-        <section class="glass-panel p-3.5 flex-1 flex flex-col justify-between gap-3 relative overflow-hidden">
+        <!-- PANEL 3: PROFIT DEFENSE TELEMETRY -->
+        <section id="panel6Card" class="glass-panel p-3.5 flex-1 flex flex-col justify-between gap-2.5 relative overflow-hidden">
+            <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
+                <div class="font-orbitron text-xs font-bold text-rose-300 mb-1">DEFENSE MATRIX LOCKED — SESSION HALTED</div>
+                <p class="font-mono-tech text-[9px] text-rose-100">Back off and wait for next market open (06:00 MYT).</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-orbitron text-xs font-bold text-emerald-300">PANEL 3 // PROFIT DEFENSE TELEMETRY</h2>
+                    <p class="text-[10px] font-mono-tech text-slate-400">3-Bullet Formula (25% / 25% / 50%) • Pip Val: $100 • $0 Fees</p>
+                </div>
+                <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-emerald-300">
+                    <option value="1">1 pt stop</option>
+                    <option value="2">2 pt stop</option>
+                    <option value="3" selected>3 pt stop</option>
+                    <option value="4">4 pt stop</option>
+                    <option value="5">5 pt stop</option>
+                    <option value="6">6 pt stop</option>
+                    <option value="7">7 pt stop</option>
+                    <option value="8">8 pt stop</option>
+                    <option value="9">9 pt stop</option>
+                    <option value="10">10 pt stop</option>
+                </select>
+            </div>
+            <div class="rounded border border-slate-800 bg-slate-950/80 p-2.5 font-mono-tech text-[10px] space-y-1.5">
+                <div class="flex justify-between text-cyan-300 font-bold">
+                    <span id="defHeader">3 POINT STOP // BULLETS LEFT: 3</span>
+                    <span id="defDistLabel">DIST: 3 pts</span>
+                </div>
+                <div class="flex justify-between text-slate-300"><span>Bullet 1 (25% Buffer):</span><span><span id="b1Dollar" class="text-emerald-300">$0.00</span> • <span id="b1Lots" class="text-cyan-300">0.00 lots</span></span></div>
+                <div class="flex justify-between text-slate-300"><span>Bullet 2 (25% Buffer):</span><span><span id="b2Dollar" class="text-emerald-300">$0.00</span> • <span id="b2Lots" class="text-cyan-300">0.00 lots</span></span></div>
+                <div class="flex justify-between text-slate-300"><span>Bullet 3 (50% Buffer):</span><span><span id="b3Dollar" class="text-emerald-300">$0.00</span> • <span id="b3Lots" class="text-cyan-300">0.00 lots</span></span></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
+                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">PEAK CLOSED GAIN</div><div id="defGrossGain" class="text-emerald-400 font-bold">$0.00</div></div>
+                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">50% RETENTION FLOOR</div><div id="defRetFloor" class="text-amber-300 font-bold">$0.00</div></div>
+                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">AVAILABLE BUFFER</div><div id="defAvailBuf" class="text-cyan-300 font-bold">$0.00</div></div>
+            </div>
+            <div>
+                <div class="text-[9px] font-mono-tech text-slate-400 mb-1">1–10 PT STOP MATRIX (CLICK TO LOAD STOP DISTANCE):</div>
+                <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
+            </div>
+        </section>
+        </div>
+    </div>
+
+    <!-- ROW 2: PANEL 4 + PANEL 5 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- PANEL 4: RISK TELEMETRY -->
+        <section class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-3 relative overflow-hidden">
             <div id="p4MatrixLockOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
                 <div class="font-orbitron text-xs font-bold text-cyan-300 mb-1">STANDARD LOT SIZES LOCKED (+1% REALIZED)</div>
-                <p class="font-mono-tech text-[10px] text-slate-300">Use Panel 4 Profit Defense Bullets Only</p>
+                <p class="font-mono-tech text-[10px] text-slate-300">Use Panel 3 Profit Defense Bullets Only</p>
             </div>
             <div id="p4MatrixGrid" class="flex flex-col justify-between gap-3 h-full">
                 <div class="flex items-center justify-between">
-                    <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 3 // RISK TELEMETRY (PURE DEMO)</h2>
+                    <h2 class="font-orbitron text-xs font-bold text-purple-300">PANEL 4 // RISK TELEMETRY (PURE DEMO)</h2>
                     <span id="p4Bal" class="font-mono-tech text-[10px] text-cyan-300">BAL: $100,000.00</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
@@ -345,54 +393,6 @@ page_code = f"""<!DOCTYPE html>
                         <div id="p4TradeCounter" class="text-cyan-300 font-bold">0 TAKEN (UNLIMITED)</div>
                     </div>
                 </div>
-            </div>
-        </section>
-        </div>
-    </div>
-
-    <!-- ROW 2: PANEL 4 + PANEL 5 -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <!-- PANEL 4: PROFIT DEFENSE TELEMETRY -->
-        <section id="panel6Card" class="glass-panel p-3.5 md:col-span-7 flex flex-col justify-between gap-2.5 relative overflow-hidden">
-            <div id="defenseJamOverlay" class="hidden jammed-overlay absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
-                <div class="font-orbitron text-xs font-bold text-rose-300 mb-1">DEFENSE MATRIX LOCKED — SESSION HALTED</div>
-                <p class="font-mono-tech text-[9px] text-rose-100">Back off and wait for next market open (06:00 MYT).</p>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="font-orbitron text-xs font-bold text-emerald-300">PANEL 4 // PROFIT DEFENSE TELEMETRY</h2>
-                    <p class="text-[10px] font-mono-tech text-slate-400">3-Bullet Formula (25% / 25% / 50%) • Pip Val: $100 • $0 Fees</p>
-                </div>
-                <select id="defStopSelect" onchange="syncStop(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded px-2 py-0.5 font-mono-tech text-[10px] text-emerald-300">
-                    <option value="1">1 pt stop</option>
-                    <option value="2">2 pt stop</option>
-                    <option value="3" selected>3 pt stop</option>
-                    <option value="4">4 pt stop</option>
-                    <option value="5">5 pt stop</option>
-                    <option value="6">6 pt stop</option>
-                    <option value="7">7 pt stop</option>
-                    <option value="8">8 pt stop</option>
-                    <option value="9">9 pt stop</option>
-                    <option value="10">10 pt stop</option>
-                </select>
-            </div>
-            <div class="rounded border border-slate-800 bg-slate-950/80 p-2.5 font-mono-tech text-[10px] space-y-1.5">
-                <div class="flex justify-between text-cyan-300 font-bold">
-                    <span id="defHeader">3 POINT STOP // BULLETS LEFT: 3</span>
-                    <span id="defDistLabel">DIST: 3 pts</span>
-                </div>
-                <div class="flex justify-between text-slate-300"><span>Bullet 1 (25% Buffer):</span><span><span id="b1Dollar" class="text-emerald-300">$0.00</span> • <span id="b1Lots" class="text-cyan-300">0.00 lots</span></span></div>
-                <div class="flex justify-between text-slate-300"><span>Bullet 2 (25% Buffer):</span><span><span id="b2Dollar" class="text-emerald-300">$0.00</span> • <span id="b2Lots" class="text-cyan-300">0.00 lots</span></span></div>
-                <div class="flex justify-between text-slate-300"><span>Bullet 3 (50% Buffer):</span><span><span id="b3Dollar" class="text-emerald-300">$0.00</span> • <span id="b3Lots" class="text-cyan-300">0.00 lots</span></span></div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 font-mono-tech text-[9px]">
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">PEAK CLOSED GAIN</div><div id="defGrossGain" class="text-emerald-400 font-bold">$0.00</div></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">50% RETENTION FLOOR</div><div id="defRetFloor" class="text-amber-300 font-bold">$0.00</div></div>
-                <div class="rounded bg-slate-950/70 border border-slate-800 p-2"><div class="text-slate-400">AVAILABLE BUFFER</div><div id="defAvailBuf" class="text-cyan-300 font-bold">$0.00</div></div>
-            </div>
-            <div>
-                <div class="text-[9px] font-mono-tech text-slate-400 mb-1">1–10 PT STOP MATRIX (CLICK TO LOAD STOP DISTANCE):</div>
-                <div id="miniStopGrid" class="grid grid-cols-5 gap-1 font-mono-tech text-[9px]"></div>
             </div>
         </section>
 
